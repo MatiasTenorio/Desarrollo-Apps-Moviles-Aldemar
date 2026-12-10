@@ -1,8 +1,5 @@
 package com.duoc.aquasample.ui.sampledetail
 
-import com.duoc.aquasample.data.model.Catalogos
-import com.duoc.aquasample.data.model.Rol
-import com.duoc.aquasample.data.model.formatearCm
 import com.duoc.aquasample.data.repository.EliminadorMuestras
 import com.duoc.aquasample.data.repository.DirectorioUsuarios
 import androidx.lifecycle.SavedStateHandle
@@ -46,9 +43,6 @@ data class SampleDetailUiState(
     val operadorNombre: String? = null,
     val observaciones: String = "",
     val cantidadChoritos: Int = 0,
-    /** Cuántas marcas hay en la foto (distinto del total si se corrigió a mano). */
-    val cantidadMarcas: Int = 0,
-    val concesion: String = "",
     val tamanoPromedioCm: Double? = null,
     val estado: EstadoRevision = EstadoRevision.PENDIENTE,
     val estadoSync: EstadoSync = EstadoSync.PENDIENTE,
@@ -57,17 +51,9 @@ data class SampleDetailUiState(
     val mediciones: List<ChoritoMedicion> = emptyList(),
     val mostrarTodasLasMediciones: Boolean = false,
     val errorEstado: String? = null,
-    /** Solo el Supervisor revisa y valida; los demás ven los estados deshabilitados. */
+    /** Solo el Operador revisa y valida; el Analista ve los botones deshabilitados. */
     val puedeCambiarEstado: Boolean = false,
-    /** Comentario guardado del Supervisor (lo ven todos). */
-    val comentarioRevision: String = "",
-    /** Lo que el Supervisor está escribiendo antes de cambiar el estado. */
-    val comentarioBorrador: String = "",
-    /** Aviso breve tras cambiar el estado; la pantalla lo muestra con una animación. */
-    val mensajeRevision: String? = null,
-    /** El rol edita muestras (Operador o Supervisor): muestra el botón Editar. */
-    val mostrarEditar: Boolean = false,
-    /** Además del rol, la muestra no está validada (una validada está cerrada). */
+    /** Operador y muestra no validada (una validada está cerrada). */
     val puedeEditar: Boolean = false,
     /** Solo el Administrador elimina muestras. */
     val puedeEliminar: Boolean = false,
@@ -101,15 +87,12 @@ internal fun SampleDetailUiState.conMuestra(muestra: Muestra): SampleDetailUiSta
     centro = muestra.centro,
     tren = muestra.tren,
     linea = "Línea ${muestra.linea}",
-    longitudTramo = formatearCm(muestra.longitudTramoCm),
+    longitudTramo = "%.1f m".format(LOCALE_CL, muestra.longitudTramoM),
     operador = muestra.operador,
     observaciones = muestra.observaciones,
     cantidadChoritos = muestra.cantidadChoritos,
-    cantidadMarcas = muestra.choritos.size,
-    concesion = Catalogos.concesionDe(muestra.centro),
     tamanoPromedioCm = muestra.tamanoPromedioCm,
     estado = muestra.estado,
-    comentarioRevision = muestra.comentarioRevision,
     estadoSync = muestra.estadoSync,
     fotoPath = muestra.fotoPath,
     mediciones = muestra.choritos.mapNotNull { chorito ->
@@ -143,7 +126,6 @@ class SampleDetailViewModel(
     private val _uiState = MutableStateFlow(
         SampleDetailUiState(
             puedeCambiarEstado = Permisos.puedeCambiarEstado(sesion.usuario.value?.rol),
-            mostrarEditar = sesion.usuario.value?.rol.let { it == Rol.OPERADOR || it == Rol.SUPERVISOR },
             puedeEliminar = Permisos.puedeEliminarMuestras(sesion.usuario.value?.rol)
         )
     )
@@ -158,11 +140,7 @@ class SampleDetailViewModel(
                         estado.copy(cargando = false, noEncontrada = true)
                     } else {
                         estado.conMuestra(muestra)
-                            .copy(
-                                puedeEditar = Permisos.puedeEditar(sesion.usuario.value?.rol, muestra.estado),
-                                // Al abrir, el campo del Supervisor parte con el comentario guardado.
-                                comentarioBorrador = if (estado.cargando) muestra.comentarioRevision else estado.comentarioBorrador
-                            )
+                            .copy(puedeEditar = Permisos.puedeEditar(sesion.usuario.value?.rol, muestra.estado))
                     }
                 }
                 muestra?.let { buscarNombre(it.operador) }
@@ -175,40 +153,23 @@ class SampleDetailViewModel(
      * ValidadorMuestra y el backend: no se valida una muestra sin choritos.
      * El repositorio la deja pendiente de sincronizar, así el backend recibe el cambio.
      */
-    fun onComentarioChange(texto: String) =
-        _uiState.update { it.copy(comentarioBorrador = texto.take(MAX_COMENTARIO), errorEstado = null) }
-
-    /**
-     * Revisión del Supervisor. Observar exige un comentario (el operador debe
-     * saber qué corregir) y no se valida una muestra sin choritos (misma regla
-     * que el backend). Tocar el estado actual con otro comentario solo lo actualiza.
-     */
     fun cambiarEstado(nuevo: EstadoRevision) {
         val actual = _uiState.value
-        if (actual.cargando || actual.noEncontrada) return
-        val comentario = actual.comentarioBorrador.trim()
-        if (actual.estado == nuevo && comentario == actual.comentarioRevision) return
-        val error = when {
-            !actual.puedeCambiarEstado -> "Solo el Supervisor puede cambiar el estado"
-            nuevo == EstadoRevision.OBSERVADO && comentario.isEmpty() ->
-                "Escribe un comentario para que el operador sepa qué corregir"
-            nuevo == EstadoRevision.VALIDADO && actual.cantidadChoritos == 0 ->
-                "No se puede validar una muestra sin choritos contados"
-            else -> null
+        if (actual.cargando || actual.noEncontrada || actual.estado == nuevo) return
+        if (!actual.puedeCambiarEstado) {
+            _uiState.update { it.copy(errorEstado = "Solo el Operador puede cambiar el estado") }
+            return
         }
-        if (error != null) {
-            _uiState.update { it.copy(errorEstado = error) }
+        if (nuevo == EstadoRevision.VALIDADO && actual.cantidadChoritos == 0) {
+            _uiState.update { it.copy(errorEstado = "No se puede validar una muestra sin choritos contados") }
             return
         }
         _uiState.update { it.copy(errorEstado = null) }
         viewModelScope.launch {
-            runCatching { repository.revisar(muestraId, nuevo, comentario) }
-                .onSuccess { _uiState.update { it.copy(mensajeRevision = "Muestra marcada como ${nuevo.etiqueta}") } }
+            runCatching { repository.cambiarEstado(muestraId, nuevo) }
                 .onFailure { _uiState.update { it.copy(errorEstado = "No se pudo cambiar el estado") } }
         }
     }
-
-    fun onMensajeRevisionVisto() = _uiState.update { it.copy(mensajeRevision = null) }
 
     private fun buscarNombre(correo: String) {
         if (correo.isBlank() || correo == correoBuscado) return
@@ -265,5 +226,3 @@ class SampleDetailViewModel(
         }
     }
 }
-
-const val MAX_COMENTARIO = 500

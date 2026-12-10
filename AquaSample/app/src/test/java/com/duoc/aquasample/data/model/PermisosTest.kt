@@ -7,22 +7,9 @@ import org.junit.Test
 class PermisosTest {
 
     @Test
-    fun `el operador registra y el supervisor valida`() {
+    fun `el operador registra y valida`() {
         assertTrue(Permisos.puedeRegistrarMuestras(Rol.OPERADOR))
-        assertFalse(Permisos.puedeCambiarEstado(Rol.OPERADOR))
-        assertTrue(Permisos.puedeCambiarEstado(Rol.SUPERVISOR))
-        assertFalse(Permisos.puedeRegistrarMuestras(Rol.SUPERVISOR))
-    }
-
-    @Test
-    fun `el supervisor corrige y ve a todos los operadores, pero no exporta ni administra`() {
-        assertTrue(Permisos.puedeEditar(Rol.SUPERVISOR, EstadoRevision.OBSERVADO))
-        assertFalse(Permisos.puedeEditar(Rol.SUPERVISOR, EstadoRevision.VALIDADO))
-        assertTrue(Permisos.veTodosLosOperadores(Rol.SUPERVISOR))
-        assertFalse(Permisos.veSoloValidadas(Rol.SUPERVISOR))
-        assertFalse(Permisos.puedeExportarReporte(Rol.SUPERVISOR))
-        assertFalse(Permisos.puedeAdministrarUsuarios(Rol.SUPERVISOR))
-        assertFalse(Permisos.puedeEliminarMuestras(Rol.SUPERVISOR))
+        assertTrue(Permisos.puedeCambiarEstado(Rol.OPERADOR))
     }
 
     @Test
@@ -38,7 +25,7 @@ class PermisosTest {
     }
 
     @Test
-    fun `el operador edita solo si no esta validada`() {
+    fun `solo el operador edita y solo si no esta validada`() {
         assertTrue(Permisos.puedeEditar(Rol.OPERADOR, EstadoRevision.PENDIENTE))
         assertTrue(Permisos.puedeEditar(Rol.OPERADOR, EstadoRevision.OBSERVADO))
         assertFalse(Permisos.puedeEditar(Rol.OPERADOR, EstadoRevision.VALIDADO))

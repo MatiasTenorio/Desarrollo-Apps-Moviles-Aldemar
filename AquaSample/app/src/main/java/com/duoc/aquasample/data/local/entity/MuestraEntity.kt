@@ -1,6 +1,5 @@
 package com.duoc.aquasample.data.local.entity
 
-import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -26,22 +25,14 @@ data class MuestraEntity(
     val centro: String,
     val tren: String,
     val linea: Int,
-    // La columna conserva su nombre original: renombrarla en SQLite exige recrear la tabla
-    // en Android 8-10. La migración 2→3 convierte los valores de metros a centímetros.
-    @ColumnInfo(name = "longitudTramoM")
-    val longitudTramoCm: Double,
+    val longitudTramoM: Double,
     val fechaHoraEpochMs: Long,
     val operador: String,
     val observaciones: String,
     val estado: EstadoRevision,
-    // defaultValue igual al de la migración 3→4, para que Room valide el esquema.
-    @ColumnInfo(defaultValue = "")
-    val comentarioRevision: String = "",
     val fotoPath: String?,
     val estadoSync: EstadoSync,
     val remoteId: Long?,
-    /** Total corregido a mano; null = el total son las marcas (columna agregada en la v5). */
-    val cantidadManual: Int? = null,
     val actualizadoEnEpochMs: Long
 )
 

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.duoc.aquasample.data.model.CampoMuestra
 import com.duoc.aquasample.data.model.Muestra
 import com.duoc.aquasample.data.model.Rol
 import com.duoc.aquasample.data.model.Usuario
@@ -21,7 +20,6 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import java.io.File
-import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,58 +69,7 @@ class NewSampleViewModelTest {
 
         viewModel.onFotoCapturada("/fotos/a.jpg")
         assertTrue(viewModel.uiState.value.puedeAvanzar)
-        assertEquals(1.5, viewModel.uiState.value.longitudTramoCm!!, 0.0001)
-    }
-
-    @Test
-    fun `siguiente del paso 1 deja cada error bajo su campo`() {
-        assertFalse(viewModel.validarPaso1())
-        val errores = viewModel.uiState.value.erroresCampo
-        assertEquals(
-            setOf(CampoMuestra.CENTRO, CampoMuestra.TREN, CampoMuestra.LINEA, CampoMuestra.TRAMO, CampoMuestra.FOTO),
-            errores.keys
-        )
-
-        viewModel.onCentroSeleccionado("Centro Bahía Norte")
-        assertNull(viewModel.uiState.value.erroresCampo[CampoMuestra.CENTRO])
-
-        completarPaso1()
-        assertTrue(viewModel.validarPaso1())
-        assertTrue(viewModel.uiState.value.erroresCampo.isEmpty())
-    }
-
-    @Test
-    fun `la fecha elegida conserva la hora y no puede ser futura`() {
-        completarPaso1()
-        viewModel.onFechaSeleccionada(LocalDate.of(2026, 11, 20))
-        assertEquals(LocalDateTime.of(2026, 11, 20, 9, 15), viewModel.uiState.value.fechaHora)
-        assertTrue(viewModel.validarPaso1())
-
-        viewModel.onFechaSeleccionada(LocalDate.of(2026, 12, 30))
-        assertFalse(viewModel.validarPaso1())
-        assertEquals("La fecha no puede ser futura", viewModel.uiState.value.erroresCampo[CampoMuestra.FECHA])
-    }
-
-    @Test
-    fun `el total corregido reemplaza a las marcas y se valida`() {
-        completarPaso1()
-        assertFalse(viewModel.validarPaso2())
-        assertEquals("Marca al menos un chorito o escribe el total", viewModel.uiState.value.erroresCampo[CampoMuestra.CANTIDAD])
-
-        viewModel.onTotalManualChange("12a")
-        assertEquals("", viewModel.uiState.value.totalManualTexto)
-        viewModel.onTotalManualChange("40")
-        assertEquals(40, viewModel.uiState.value.cantidadChoritos)
-        assertTrue(viewModel.uiState.value.puedeIrAGuardar)
-        assertTrue(viewModel.validarPaso2())
-
-        viewModel.onTotalManualChange("10000")
-        assertFalse(viewModel.validarPaso2())
-        assertEquals("La cantidad debe estar entre 0 y 9999", viewModel.uiState.value.erroresCampo[CampoMuestra.CANTIDAD])
-
-        viewModel.onRestablecerTotal()
-        assertNull(viewModel.uiState.value.cantidadManual)
-        assertEquals(0, viewModel.uiState.value.cantidadChoritos)
+        assertEquals(1.5, viewModel.uiState.value.longitudTramoM!!, 0.0001)
     }
 
     @Test
@@ -133,14 +80,13 @@ class NewSampleViewModelTest {
     }
 
     @Test
-    fun `la longitud en cm acepta hasta 6 cifras y 1 decimal`() {
-        viewModel.onLongitudChange("950,5")
-        assertEquals("950,5", viewModel.uiState.value.longitudTramoTexto)
+    fun `la longitud solo acepta numeros con hasta 2 decimales`() {
+        viewModel.onLongitudChange("12.25")
+        assertEquals("12.25", viewModel.uiState.value.longitudTramoTexto)
 
-        viewModel.onLongitudChange("950,55")
-        viewModel.onLongitudChange("1234567")
+        viewModel.onLongitudChange("12.255")
         viewModel.onLongitudChange("abc")
-        assertEquals("950,5", viewModel.uiState.value.longitudTramoTexto)
+        assertEquals("12.25", viewModel.uiState.value.longitudTramoTexto)
     }
 
     @Test
@@ -323,7 +269,7 @@ class NewSampleViewModelTest {
         assertEquals("Centro Bahía Norte", muestra.centro)
         assertEquals("Tren 2", muestra.tren)
         assertEquals(3, muestra.linea)
-        assertEquals(1.5, muestra.longitudTramoCm, 0.0001)
+        assertEquals(1.5, muestra.longitudTramoM, 0.0001)
         assertEquals(momentoFoto, muestra.fechaHora)
         assertEquals("operador1", muestra.operador)
         assertEquals("Línea con algas", muestra.observaciones)

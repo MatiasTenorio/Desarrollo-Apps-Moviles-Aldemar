@@ -21,17 +21,15 @@ fun MuestraConChoritos.aDominio(zona: ZoneId = ZoneId.systemDefault()): Muestra 
     centro = muestra.centro,
     tren = muestra.tren,
     linea = muestra.linea,
-    longitudTramoCm = muestra.longitudTramoCm,
+    longitudTramoM = muestra.longitudTramoM,
     fechaHora = epochMsALocalDateTime(muestra.fechaHoraEpochMs, zona),
     operador = muestra.operador,
     observaciones = muestra.observaciones,
     estado = muestra.estado,
-    comentarioRevision = muestra.comentarioRevision,
     fotoPath = muestra.fotoPath,
     choritos = choritos.sortedBy { it.numero }.map { it.aDominio() },
     estadoSync = muestra.estadoSync,
-    remoteId = muestra.remoteId,
-    cantidadManual = muestra.cantidadManual
+    remoteId = muestra.remoteId
 )
 
 fun ChoritoEntity.aDominio(): Chorito = Chorito(
@@ -50,16 +48,14 @@ fun Muestra.aEntidad(
     centro = centro.trim(),
     tren = tren.trim(),
     linea = linea,
-    longitudTramoCm = longitudTramoCm,
+    longitudTramoM = longitudTramoM,
     fechaHoraEpochMs = localDateTimeAEpochMs(fechaHora, zona),
     operador = operador.trim(),
     observaciones = observaciones.trim(),
     estado = estado,
-    comentarioRevision = comentarioRevision.trim(),
     fotoPath = fotoPath,
     estadoSync = estadoSync,
     remoteId = remoteId,
-    cantidadManual = cantidadManual,
     actualizadoEnEpochMs = actualizadoEnEpochMs
 )
 

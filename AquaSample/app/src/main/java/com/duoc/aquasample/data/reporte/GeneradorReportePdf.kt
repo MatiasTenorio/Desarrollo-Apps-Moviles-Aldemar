@@ -24,8 +24,8 @@ class GeneradorReportePdf(private val contexto: Context) : GeneradorReporte {
 
     // Columnas: título y posición x de inicio.
     private val columnas = listOf(
-        "ID" to 36f, "Fecha" to 76f, "Centro" to 156f, "Tren" to 246f, "Línea" to 282f,
-        "Total" to 312f, "Tam. prom." to 342f, "Revisión" to 396f, "Observaciones" to 448f
+        "ID" to 36f, "Fecha" to 78f, "Centro" to 160f, "Tren" to 262f,
+        "Línea" to 306f, "Choritos" to 342f, "Tam. prom." to 392f, "Observaciones" to 450f
     )
 
     override suspend fun generar(
@@ -72,8 +72,8 @@ class GeneradorReportePdf(private val contexto: Context) : GeneradorReporte {
             if (y > altoPagina - margen) nuevaPagina()
             val lienzo = pagina!!.canvas
             val valores = listOf(
-                fila.codigo, fila.fecha, recortar(fila.centro, 16), fila.tren, fila.linea.toString(),
-                fila.cantidadChoritos.toString(), fila.tamanoPromedio, fila.revision, recortar(fila.observaciones, 20)
+                fila.codigo, fila.fecha, recortar(fila.centro, 18), fila.tren, fila.linea.toString(),
+                fila.cantidadChoritos.toString(), fila.tamanoPromedio, recortar(fila.observaciones, 22)
             )
             valores.zip(columnas).forEach { (valor, columna) -> lienzo.drawText(valor, columna.second, y, normal) }
             y += 4f

@@ -1,8 +1,5 @@
 package com.duoc.aquasample.data.repository
 
-import java.util.Locale
-import java.time.format.DateTimeFormatter
-import java.time.LocalDateTime
 import com.duoc.aquasample.data.model.Catalogos
 import com.duoc.aquasample.data.model.Coordenada
 import com.duoc.aquasample.data.remote.ActualOpenMeteo
@@ -20,20 +17,6 @@ data class CondicionesMarinas(
 ) {
     val sinDatos: Boolean
         get() = alturaOlaM == null && periodoOlaS == null && temperaturaMarC == null && corrienteKmh == null
-}
-
-/**
- * Aviso que acompaña los datos de Open-Meteo: son estimaciones de un modelo
- * para un punto cercano, no mediciones hechas en el centro (lo exige la pauta).
- */
-fun avisoReferencial(condiciones: CondicionesMarinas): String {
-    val punto = Catalogos.coordenadas[condiciones.centro]?.let {
-        "%.2f° S, %.2f° O".format(Locale.forLanguageTag("es-CL"), -it.latitud, -it.longitud)
-    } ?: "punto aproximado"
-    val hora = condiciones.hora
-        ?.let { runCatching { LocalDateTime.parse(it).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) }.getOrNull() }
-    return "Estimación referencial del modelo Open-Meteo Marine, no es una medición del centro. " +
-        "Punto aprox.: $punto" + (hora?.let { " · Dato de $it" } ?: "")
 }
 
 fun interface ClimaMarinoRepository {

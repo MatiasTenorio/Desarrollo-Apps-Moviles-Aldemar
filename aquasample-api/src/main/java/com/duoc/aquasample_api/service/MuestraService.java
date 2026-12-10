@@ -52,7 +52,7 @@ public class MuestraService {
      */
     @Transactional
     public ResultadoGuardado guardarPorUuid(MuestraRequest request) {
-        validarReglas(request);
+        validarReglas(request.getEstado(), request.getChoritos());
 
         Optional<Muestra> existente = muestraRepository.findByUuid(request.getUuid());
         Muestra muestra;
@@ -77,7 +77,7 @@ public class MuestraService {
         if (existente.isEmpty()) {
             return Optional.empty();
         }
-        validarReglas(request);
+        validarReglas(request.getEstado(), request.getChoritos());
         Muestra muestra = existente.get();
         copiarDatos(request, muestra);
         return Optional.of(MuestraResponse.desde(muestraRepository.save(muestra)));
@@ -90,7 +90,7 @@ public class MuestraService {
             return Optional.empty();
         }
         Muestra muestra = existente.get();
-        if (estado == EstadoRevision.VALIDADO && muestra.cantidadContada() == 0) {
+        if (estado == EstadoRevision.VALIDADO && muestra.getChoritos().isEmpty()) {
             throw new IllegalArgumentException("No se puede validar una muestra sin choritos contados");
         }
         muestra.setEstado(estado);
@@ -107,13 +107,12 @@ public class MuestraService {
     }
 
     /** Las mismas reglas de negocio que ValidadorMuestra en la app. */
-    private void validarReglas(MuestraRequest request) {
-        List<ChoritoRequest> lista = request.getChoritos();
+    private void validarReglas(EstadoRevision estado, List<ChoritoRequest> choritos) {
+        List<ChoritoRequest> lista = choritos;
         if (lista == null) {
             lista = List.of();
         }
-        int total = request.getCantidadManual() != null ? request.getCantidadManual() : lista.size();
-        if (request.getEstado() == EstadoRevision.VALIDADO && total == 0) {
+        if (estado == EstadoRevision.VALIDADO && lista.isEmpty()) {
             throw new IllegalArgumentException("No se puede validar una muestra sin choritos contados");
         }
         Set<Integer> numeros = new HashSet<>();
@@ -128,7 +127,7 @@ public class MuestraService {
         muestra.setCentro(request.getCentro().trim());
         muestra.setTren(request.getTren().trim());
         muestra.setLinea(request.getLinea());
-        muestra.setLongitudTramoCm(request.getLongitudTramoCm());
+        muestra.setLongitudTramoM(request.getLongitudTramoM());
         muestra.setFechaHora(request.getFechaHora());
         muestra.setOperador(request.getOperador().trim());
         String observaciones = request.getObservaciones();
@@ -136,14 +135,10 @@ public class MuestraService {
             observaciones = "";
         }
         muestra.setObservaciones(observaciones.trim());
-        if (request.getComentarioRevision() != null) {
-            muestra.setComentarioRevision(request.getComentarioRevision().trim());
-        }
         if (request.getEstado() != null) {
             muestra.setEstado(request.getEstado());
         }
         muestra.setFotoNombre(request.getFotoNombre());
-        muestra.setCantidadManual(request.getCantidadManual());
 
         // Se reemplaza el contenido de la lista (no la lista misma) para que
         // orphanRemoval borre los choritos que ya no vienen.

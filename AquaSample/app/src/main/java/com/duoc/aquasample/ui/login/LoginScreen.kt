@@ -80,8 +80,6 @@ private val OndaSuperiorShape = GenericShape { size, _ ->
 @Composable
 fun LoginScreen(
     onLoginExitoso: (Rol) -> Unit,
-    onCrearCuenta: () -> Unit = {},
-    onRecuperar: () -> Unit = {},
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -99,9 +97,7 @@ fun LoginScreen(
         onUsuarioChange = viewModel::onUsuarioChange,
         onContrasenaChange = viewModel::onContrasenaChange,
         onToggleVisible = viewModel::toggleContrasenaVisible,
-        onIniciarSesion = viewModel::iniciarSesion,
-        onCrearCuenta = onCrearCuenta,
-        onRecuperar = onRecuperar
+        onIniciarSesion = viewModel::iniciarSesion
     )
 }
 
@@ -111,9 +107,7 @@ private fun LoginContent(
     onUsuarioChange: (String) -> Unit,
     onContrasenaChange: (String) -> Unit,
     onToggleVisible: () -> Unit,
-    onIniciarSesion: () -> Unit,
-    onCrearCuenta: () -> Unit = {},
-    onRecuperar: () -> Unit = {}
+    onIniciarSesion: () -> Unit
 ) {
     val colorCampo = AldemarFondo.copy(alpha = 0.3f)
     val campoColors = TextFieldDefaults.colors(
@@ -268,25 +262,13 @@ private fun LoginContent(
                 Spacer(Modifier.height(12.dp))
 
                 TextButton(
-                    onClick = onRecuperar,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("enlace_recuperar")
+                    onClick = { /* TODO: pantalla de recuperación de contraseña */ },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
                     Text(
                         text = "¿Olvidaste tu contraseña?",
                         color = AldemarPrincipal,
                         fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                TextButton(
-                    onClick = onCrearCuenta,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("enlace_crear_cuenta")
-                ) {
-                    Text(
-                        text = "¿No tienes cuenta? Crear cuenta",
-                        color = AldemarPrincipal,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
                 }

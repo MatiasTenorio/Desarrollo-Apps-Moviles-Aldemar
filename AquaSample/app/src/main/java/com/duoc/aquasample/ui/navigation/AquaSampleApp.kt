@@ -1,10 +1,5 @@
 package com.duoc.aquasample.ui.navigation
 
-import com.duoc.aquasample.ui.cuenta.RegistroScreen
-import com.duoc.aquasample.ui.cuenta.RecuperarScreen
-import com.duoc.aquasample.ui.components.AvisoSinConexion
-import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.LaunchedEffect
 import com.duoc.aquasample.ui.admin.AdminUsuariosScreen
 import com.duoc.aquasample.ui.editarmuestra.EditarMuestraScreen
 import androidx.compose.foundation.layout.WindowInsets
@@ -58,46 +53,27 @@ fun AquaSampleApp() {
     val showBottomBar = bottomNavItems.any { it.screen.route == currentRoute }
 
     // Cada rol ve sus pestañas (Nueva muestra: Operador; Usuarios: Administrador).
-    val contenedor = (LocalContext.current.applicationContext as AquaSampleApplication).container
-    val sesion = contenedor.sesionRepository
-    val hayConexion by remember { contenedor.monitorConexion.hayConexion() }.collectAsState(initial = true)
-    val pendientes by remember { contenedor.pendientesSync }.collectAsState(initial = 0)
+    val sesion = (LocalContext.current.applicationContext as AquaSampleApplication).container.sesionRepository
     val usuario by sesion.usuario.collectAsState()
     val pestanas = pestanasPara(usuario?.rol)
-
-    // Con una sesión guardada la app abre directo en Inicio, también sin red.
-    val inicio = remember { if (sesion.usuario.value != null) Screen.Home.route else Screen.Login.route }
-
-    // Si la sesión se cierra (por ejemplo, el backend rechazó un token vencido), se vuelve al Login.
-    LaunchedEffect(usuario) {
-        if (usuario == null && currentRoute != null && currentRoute !in RUTAS_PUBLICAS) {
-            navController.navigate(Screen.Login.route) {
-                popUpTo(navController.graph.id) { inclusive = true }
-            }
-        }
-    }
 
     Scaffold(
         // Cada pantalla tiene su propio Scaffold/TopAppBar y maneja sus insets;
         // así el color de la barra superior llega hasta la barra de estado.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Column {
-                // Sin red la app sigue funcionando: se avisa y se cuenta lo pendiente.
-                AvisoSinConexion(visible = !hayConexion && usuario != null, pendientes = pendientes)
-                if (showBottomBar) {
-                    BottomNavBar(
-                        items = pestanas,
-                        currentRoute = currentRoute,
-                        onNavigate = { route -> navController.navigateToTab(route) }
-                    )
-                }
+            if (showBottomBar) {
+                BottomNavBar(
+                    items = pestanas,
+                    currentRoute = currentRoute,
+                    onNavigate = { route -> navController.navigateToTab(route) }
+                )
             }
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = inicio,
+            startDestination = Screen.Login.route,
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
@@ -108,18 +84,8 @@ fun AquaSampleApp() {
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Login.route) { inclusive = true }
                         }
-                    },
-                    onCrearCuenta = { navController.navigate(Screen.Registro.route) },
-                    onRecuperar = { navController.navigate(Screen.Recuperar.route) }
+                    }
                 )
-            }
-
-            composable(Screen.Registro.route) {
-                RegistroScreen(onVolver = { navController.popBackStack() })
-            }
-
-            composable(Screen.Recuperar.route) {
-                RecuperarScreen(onVolver = { navController.popBackStack() })
             }
 
             composable(Screen.Home.route) {
@@ -247,9 +213,6 @@ fun AquaSampleApp() {
         }
     }
 }
-
-/** Pantallas que se usan sin sesión iniciada. */
-private val RUTAS_PUBLICAS = setOf(Screen.Login.route, Screen.Registro.route, Screen.Recuperar.route)
 
 /**
  * Pestañas: guardan y restauran su estado al cambiar entre ellas.

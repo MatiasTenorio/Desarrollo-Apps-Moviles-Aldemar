@@ -85,22 +85,6 @@ class MuestraServiceTest {
     }
 
     @Test
-    void elComentarioDelSupervisorSeGuardaYUnoNuloNoBorraElAnterior() {
-        Muestra existente = TestDatos.muestra(5L);
-        existente.setComentarioRevision("Recontar línea 2");
-        when(muestraRepository.findByUuid(TestDatos.UUID)).thenReturn(Optional.of(existente));
-        saveDevuelveLaEntidad();
-
-        assertThat(muestraService.guardarPorUuid(TestDatos.request()).muestra().getComentarioRevision())
-                .isEqualTo("Recontar línea 2");
-
-        MuestraRequest conComentario = TestDatos.request();
-        conComentario.setComentarioRevision("  Conteo correcto  ");
-        assertThat(muestraService.guardarPorUuid(conComentario).muestra().getComentarioRevision())
-                .isEqualTo("Conteo correcto");
-    }
-
-    @Test
     void observacionesNulasSeGuardanVacias() {
         when(muestraRepository.findByUuid(TestDatos.UUID)).thenReturn(Optional.empty());
         saveDevuelveLaEntidad();
@@ -124,31 +108,6 @@ class MuestraServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("No se puede validar una muestra sin choritos contados");
         verify(muestraRepository, never()).save(any(Muestra.class));
-    }
-
-    @Test
-    void conTotalCorregidoSePuedeValidarSinMarcas() {
-        when(muestraRepository.findByUuid(TestDatos.UUID)).thenReturn(Optional.empty());
-        saveDevuelveLaEntidad();
-        MuestraRequest request = TestDatos.request();
-        request.setEstado(EstadoRevision.VALIDADO);
-        request.setChoritos(new ArrayList<>());
-        request.setCantidadManual(35);
-
-        MuestraResponse muestra = muestraService.guardarPorUuid(request).muestra();
-
-        assertThat(muestra.getCantidadChoritos()).isEqualTo(35);
-        assertThat(muestra.getCantidadManual()).isEqualTo(35);
-    }
-
-    @Test
-    void unTotalCorregidoEnCeroNoPermiteValidar() {
-        Muestra muestra = TestDatos.muestra(5L);
-        muestra.setCantidadManual(0);
-        when(muestraRepository.findById(5L)).thenReturn(Optional.of(muestra));
-
-        assertThatThrownBy(() -> muestraService.cambiarEstado(5L, EstadoRevision.VALIDADO))
-                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

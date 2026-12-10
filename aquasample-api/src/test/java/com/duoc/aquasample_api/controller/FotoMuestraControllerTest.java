@@ -18,11 +18,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-// La autorización se prueba aparte (AutorizacionInterceptorTest); aquí se prueba solo el controlador.
-@TestPropertySource(properties = "aquasample.auth.habilitada=false")
 @WebMvcTest(FotoMuestraController.class)
 class FotoMuestraControllerTest {
 

@@ -1,7 +1,6 @@
 package com.duoc.aquasample.ui.editarmuestra
 
 import androidx.lifecycle.SavedStateHandle
-import com.duoc.aquasample.data.model.CampoMuestra
 import com.duoc.aquasample.data.model.EstadoRevision
 import com.duoc.aquasample.data.model.Muestra
 import com.duoc.aquasample.data.model.Rol
@@ -72,7 +71,7 @@ class EditarMuestraViewModelTest {
         assertEquals("Centro Isla Sur", editada.centro)
         assertEquals("Tren 3", editada.tren)
         assertEquals(5, editada.linea)
-        assertEquals(12.5, editada.longitudTramoCm, 0.0001)
+        assertEquals(12.5, editada.longitudTramoM, 0.0001)
         assertEquals("Corregido en terreno", editada.observaciones)
         assertEquals(original.fotoPath, editada.fotoPath)
         assertEquals(original.choritos, editada.choritos)
@@ -87,53 +86,21 @@ class EditarMuestraViewModelTest {
 
         viewModel.guardar()
 
-        assertEquals("Escribe la longitud del tramo como número", viewModel.uiState.value.erroresCampo[CampoMuestra.TRAMO])
+        assertEquals(listOf("Escribe la longitud del tramo como número"), viewModel.uiState.value.errores)
         coVerify(exactly = 0) { repository.guardar(any()) }
-
-        viewModel.onLongitudChange("2")
-        assertNull(viewModel.uiState.value.erroresCampo[CampoMuestra.TRAMO])
     }
 
     @Test
-    fun `cada error del validador queda bajo su campo y no se guarda`() {
+    fun `muestra los errores del validador`() {
+        coEvery { repository.guardar(any()) } throws IllegalArgumentException("La longitud del tramo debe ser mayor a 0")
         val viewModel = crearViewModel()
         viewModel.onLongitudChange("0")
-        viewModel.onCantidadChange("99999")
 
         viewModel.guardar()
 
-        assertEquals("La longitud del tramo debe ser mayor a 0", viewModel.uiState.value.erroresCampo[CampoMuestra.TRAMO])
-        assertEquals("La cantidad debe estar entre 0 y 9999", viewModel.uiState.value.erroresCampo[CampoMuestra.CANTIDAD])
+        assertEquals(listOf("La longitud del tramo debe ser mayor a 0"), viewModel.uiState.value.errores)
         assertFalse(viewModel.uiState.value.guardado)
-        coVerify(exactly = 0) { repository.guardar(any()) }
-    }
-
-    @Test
-    fun `si el repositorio rechaza, muestra sus mensajes`() {
-        coEvery { repository.guardar(any()) } throws IllegalArgumentException("Hay choritos con el número repetido")
-        val viewModel = crearViewModel()
-
-        viewModel.guardar()
-
-        assertEquals(listOf("Hay choritos con el número repetido"), viewModel.uiState.value.errores)
         assertFalse(viewModel.uiState.value.guardando)
-    }
-
-    @Test
-    fun `el total corregido se guarda y vacio vuelve a las marcas`() {
-        val viewModel = crearViewModel()
-        assertEquals("", viewModel.uiState.value.cantidadTexto)
-        assertEquals(2, viewModel.uiState.value.cantidadMarcas)
-
-        viewModel.onCantidadChange("4a")
-        assertEquals("", viewModel.uiState.value.cantidadTexto)
-        viewModel.onCantidadChange("45")
-        viewModel.guardar()
-        assertEquals(45, guardada.captured.cantidadManual)
-
-        viewModel.onCantidadChange("")
-        viewModel.guardar()
-        assertNull(guardada.captured.cantidadManual)
     }
 
     @Test

@@ -154,8 +154,6 @@ kover {
                     "com.duoc.aquasample.data.sync.SincronizacionWorker*",
                     "com.duoc.aquasample.data.sync.ProgramadorSincronizacion*",
                     "com.duoc.aquasample.data.sync.AlmacenFotosAndroid*",
-                    "com.duoc.aquasample.data.sync.MonitorConexionAndroid*",
-                    "com.duoc.aquasample.data.repository.AlmacenSesionAndroid*",
                     "com.duoc.aquasample.data.reporte.GeneradorReportePdf*",
                     "com.duoc.aquasample.ui.ViewModelExtrasKt",
                     "*ViewModel\$Companion*",

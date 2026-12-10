@@ -96,8 +96,7 @@ class HomeViewModelTest {
 
     @Test
     fun `el subtitulo del historial depende del rol`() {
-        assertEquals("Revisa tus muestras y su estado", HomeUiState(puedeRegistrar = true).subtituloHistorial)
-        assertEquals("Observa, corrige y valida las muestras", HomeUiState(puedeRevisar = true).subtituloHistorial)
+        assertEquals("Revisa y valida tus muestras", HomeUiState(puedeRegistrar = true).subtituloHistorial)
         assertEquals(
             "Revisa las muestras validadas de todos los operadores",
             HomeUiState(puedeRegistrar = false).subtituloHistorial
@@ -110,13 +109,5 @@ class HomeViewModelTest {
         assertTrue(estado.puedeAdministrarUsuarios)
         assertFalse(estado.puedeRegistrar)
         assertEquals("Revisa las muestras de todos los operadores", estado.subtituloHistorial)
-    }
-
-    @Test
-    fun `el supervisor ve la tarjeta de revision`() {
-        val estado = Usuario("Sofía", "", Rol.SUPERVISOR, "sofia@test.cl").aHomeUiState()
-        assertTrue(estado.puedeRevisar)
-        assertFalse(estado.puedeRegistrar)
-        assertFalse(estado.puedeAdministrarUsuarios)
     }
 }

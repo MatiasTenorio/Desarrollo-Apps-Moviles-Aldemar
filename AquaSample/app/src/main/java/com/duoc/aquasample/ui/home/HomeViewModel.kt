@@ -24,14 +24,11 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val userName: String = "Usuario",
     val puedeRegistrar: Boolean = false,
-    val puedeAdministrarUsuarios: Boolean = false,
-    /** Supervisor: su tarea principal es revisar lo que envían los operadores. */
-    val puedeRevisar: Boolean = false
+    val puedeAdministrarUsuarios: Boolean = false
 ) {
     val subtituloHistorial: String
         get() = when {
-            puedeRegistrar -> "Revisa tus muestras y su estado"
-            puedeRevisar -> "Observa, corrige y valida las muestras"
+            puedeRegistrar -> "Revisa y valida tus muestras"
             puedeAdministrarUsuarios -> "Revisa las muestras de todos los operadores"
             else -> "Revisa las muestras validadas de todos los operadores"
         }
@@ -40,8 +37,7 @@ data class HomeUiState(
 internal fun Usuario?.aHomeUiState(): HomeUiState = HomeUiState(
     userName = this?.nombreUsuario ?: "Usuario",
     puedeRegistrar = Permisos.puedeRegistrarMuestras(this?.rol),
-    puedeAdministrarUsuarios = Permisos.puedeAdministrarUsuarios(this?.rol),
-    puedeRevisar = Permisos.puedeCambiarEstado(this?.rol)
+    puedeAdministrarUsuarios = Permisos.puedeAdministrarUsuarios(this?.rol)
 )
 
 sealed interface ClimaUiState {

@@ -60,11 +60,6 @@ class MuestraRepositoryImpl(
         alCambiarDatos()
     }
 
-    override suspend fun revisar(id: Long, estado: EstadoRevision, comentario: String) {
-        dao.actualizarRevision(id = id, estado = estado.name, comentario = comentario.trim(), ahoraEpochMs = reloj())
-        alCambiarDatos()
-    }
-
     override suspend fun eliminar(id: Long) {
         dao.eliminar(id)
     }

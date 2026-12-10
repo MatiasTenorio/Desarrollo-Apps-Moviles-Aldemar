@@ -182,25 +182,6 @@ public class UsuarioService {
         return UsuarioResponse.desde(usuarioRepository.save(usuario));
     }
 
-    /**
-     * Cuenta creada por la propia persona desde la app: entra como OPERADOR.
-     * Si el correo ya estaba registrado se deja como está (no se cambia su rol).
-     */
-    @Transactional
-    public UsuarioResponse registrarNuevo(String correo, String nombre) {
-        String limpio = correo.trim().toLowerCase();
-        Optional<Usuario> existente = usuarioRepository.findByCorreo(limpio);
-        if (existente.isPresent()) {
-            return UsuarioResponse.desde(existente.get());
-        }
-        Usuario nuevo = new Usuario();
-        nuevo.setCorreo(limpio);
-        nuevo.setNombre(nombre.trim());
-        nuevo.setRol(Rol.OPERADOR);
-        nuevo.setUltimoAcceso(LocalDateTime.now(reloj));
-        return UsuarioResponse.desde(usuarioRepository.save(nuevo));
-    }
-
     /** El Administrador corrige el nombre visible y el rol. */
     @Transactional
     public Optional<UsuarioResponse> actualizar(Long id, String nombre, Rol rol) {

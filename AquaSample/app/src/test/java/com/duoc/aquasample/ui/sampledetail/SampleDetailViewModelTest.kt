@@ -52,7 +52,7 @@ class SampleDetailViewModelTest {
         assertEquals("Centro Bahía Norte", estado.centro)
         assertEquals("Tren 1", estado.tren)
         assertEquals("Línea 2", estado.linea)
-        assertEquals("1,5 cm", estado.longitudTramo)
+        assertEquals("1,5 m", estado.longitudTramo)
         assertEquals("operador1", estado.operador)
         assertEquals(2, estado.cantidadChoritos)
         assertEquals("5,5 cm", estado.tamanoPromedioTexto)
@@ -60,16 +60,6 @@ class SampleDetailViewModelTest {
         assertEquals(listOf(1, 2), estado.mediciones.map { it.numero })
         assertEquals("/data/fotos/muestra.jpg", estado.fotoPath)
         assertEquals(com.duoc.aquasample.data.model.EstadoSync.PENDIENTE, estado.estadoSync)
-    }
-
-    @Test
-    fun `muestra la concesion y el total corregido junto a las marcas`() {
-        muestra.value = muestraDePrueba(id = 7).copy(cantidadManual = 30)
-        val estado = crearViewModel().uiState.value
-
-        assertEquals("CON-10421", estado.concesion)
-        assertEquals(30, estado.cantidadChoritos)
-        assertEquals(2, estado.cantidadMarcas)
     }
 
     @Test
@@ -121,79 +111,41 @@ class SampleDetailViewModelTest {
         SampleDetailViewModel(SavedStateHandle(), repository)
     }
 
-    // ---------- Revisión del Supervisor ----------
+    // ---------- Cambio de estado de revisión ----------
 
     @Test
-    fun `el supervisor valida y ve la confirmacion`() {
-        coEvery { repository.revisar(7, EstadoRevision.VALIDADO, "") } just Runs
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
+    fun `cambiar el estado lo guarda en el repositorio`() {
+        coEvery { repository.cambiarEstado(7, EstadoRevision.VALIDADO) } just Runs
+        val viewModel = crearViewModel()
 
         viewModel.cambiarEstado(EstadoRevision.VALIDADO)
 
-        coVerify { repository.revisar(7, EstadoRevision.VALIDADO, "") }
+        coVerify { repository.cambiarEstado(7, EstadoRevision.VALIDADO) }
         assertNull(viewModel.uiState.value.errorEstado)
-        assertEquals("Muestra marcada como Validado", viewModel.uiState.value.mensajeRevision)
-        viewModel.onMensajeRevisionVisto()
-        assertNull(viewModel.uiState.value.mensajeRevision)
     }
 
     @Test
-    fun `observar exige un comentario para el operador`() {
-        muestra.value = muestra.value?.copy(estado = EstadoRevision.PENDIENTE)
-        coEvery { repository.revisar(7, EstadoRevision.OBSERVADO, "Recontar la línea") } just Runs
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
-
+    fun `elegir el estado actual no hace nada`() {
+        val viewModel = crearViewModel()
         viewModel.cambiarEstado(EstadoRevision.OBSERVADO)
-        assertEquals("Escribe un comentario para que el operador sepa qué corregir", viewModel.uiState.value.errorEstado)
-        coVerify(exactly = 0) { repository.revisar(any(), any(), any()) }
-
-        viewModel.onComentarioChange("  Recontar la línea  ")
-        assertNull(viewModel.uiState.value.errorEstado)
-        viewModel.cambiarEstado(EstadoRevision.OBSERVADO)
-
-        coVerify { repository.revisar(7, EstadoRevision.OBSERVADO, "Recontar la línea") }
-    }
-
-    @Test
-    fun `el comentario guardado aparece al abrir y se limita a 500 caracteres`() {
-        muestra.value = muestra.value?.copy(comentarioRevision = "Falta la foto de la regla")
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
-
-        assertEquals("Falta la foto de la regla", viewModel.uiState.value.comentarioRevision)
-        assertEquals("Falta la foto de la regla", viewModel.uiState.value.comentarioBorrador)
-
-        viewModel.onComentarioChange("x".repeat(600))
-        assertEquals(MAX_COMENTARIO, viewModel.uiState.value.comentarioBorrador.length)
-    }
-
-    @Test
-    fun `el mismo estado sin cambios no hace nada y con otro comentario lo actualiza`() {
-        coEvery { repository.revisar(7, EstadoRevision.OBSERVADO, "Nuevo detalle") } just Runs
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
-
-        viewModel.cambiarEstado(EstadoRevision.OBSERVADO)
-        coVerify(exactly = 0) { repository.revisar(any(), any(), any()) }
-
-        viewModel.onComentarioChange("Nuevo detalle")
-        viewModel.cambiarEstado(EstadoRevision.OBSERVADO)
-        coVerify { repository.revisar(7, EstadoRevision.OBSERVADO, "Nuevo detalle") }
+        coVerify(exactly = 0) { repository.cambiarEstado(any(), any()) }
     }
 
     @Test
     fun `no se puede validar sin choritos`() {
         muestra.value = muestraDePrueba(id = 7, choritos = emptyList())
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
+        val viewModel = crearViewModel()
 
         viewModel.cambiarEstado(EstadoRevision.VALIDADO)
 
         assertEquals("No se puede validar una muestra sin choritos contados", viewModel.uiState.value.errorEstado)
-        coVerify(exactly = 0) { repository.revisar(any(), any(), any()) }
+        coVerify(exactly = 0) { repository.cambiarEstado(any(), any()) }
     }
 
     @Test
     fun `si falla el repositorio se avisa`() {
-        coEvery { repository.revisar(any(), any(), any()) } throws IllegalStateException("bd")
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
+        coEvery { repository.cambiarEstado(any(), any()) } throws IllegalStateException("bd")
+        val viewModel = crearViewModel()
 
         viewModel.cambiarEstado(EstadoRevision.PENDIENTE)
 
@@ -203,32 +155,25 @@ class SampleDetailViewModelTest {
     @Test
     fun `una muestra que no existe no cambia de estado`() {
         muestra.value = null
-        val viewModel = crearViewModel(Rol.SUPERVISOR)
+        val viewModel = crearViewModel()
         viewModel.cambiarEstado(EstadoRevision.VALIDADO)
-        coVerify(exactly = 0) { repository.revisar(any(), any(), any()) }
+        coVerify(exactly = 0) { repository.cambiarEstado(any(), any()) }
     }
 
     @Test
-    fun `operador y analista no cambian el estado`() {
-        for (rol in listOf(Rol.OPERADOR, Rol.ANALISTA)) {
-            val viewModel = crearViewModel(rol)
-            assertFalse(viewModel.uiState.value.puedeCambiarEstado)
+    fun `el analista no puede cambiar el estado`() {
+        val viewModel = crearViewModel(rol = Rol.ANALISTA)
+        assertFalse(viewModel.uiState.value.puedeCambiarEstado)
 
-            viewModel.cambiarEstado(EstadoRevision.VALIDADO)
+        viewModel.cambiarEstado(EstadoRevision.VALIDADO)
 
-            assertEquals("Solo el Supervisor puede cambiar el estado", viewModel.uiState.value.errorEstado)
-        }
-        coVerify(exactly = 0) { repository.revisar(any(), any(), any()) }
+        assertEquals("Solo el Operador puede cambiar el estado", viewModel.uiState.value.errorEstado)
+        coVerify(exactly = 0) { repository.cambiarEstado(any(), any()) }
     }
 
     @Test
-    fun `el supervisor revisa y corrige, el analista no edita`() {
-        val supervisor = crearViewModel(Rol.SUPERVISOR).uiState.value
-        assertTrue(supervisor.puedeCambiarEstado)
-        assertTrue(supervisor.mostrarEditar)
-        assertTrue(supervisor.puedeEditar)
-        assertTrue(crearViewModel(Rol.OPERADOR).uiState.value.mostrarEditar)
-        assertFalse(crearViewModel(Rol.ANALISTA).uiState.value.mostrarEditar)
+    fun `el operador si puede`() {
+        assertTrue(crearViewModel().uiState.value.puedeCambiarEstado)
     }
 
     @Test

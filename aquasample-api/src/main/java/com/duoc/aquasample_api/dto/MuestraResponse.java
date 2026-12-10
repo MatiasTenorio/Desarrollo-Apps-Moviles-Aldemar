@@ -21,16 +21,13 @@ public class MuestraResponse {
     private String centro;
     private String tren;
     private Integer linea;
-    private Double longitudTramoCm;
+    private Double longitudTramoM;
     private LocalDateTime fechaHora;
     private String operador;
     private String observaciones;
     private EstadoRevision estado;
-    private String comentarioRevision;
     private String fotoNombre;
-    /** Total efectivo (corregido o, si no hay corrección, las marcas). */
     private Integer cantidadChoritos;
-    private Integer cantidadManual;
     private Double tamanoPromedioCm;
     private List<ChoritoResponse> choritos;
     private LocalDateTime creadoEn;
@@ -52,15 +49,13 @@ public class MuestraResponse {
                 muestra.getCentro(),
                 muestra.getTren(),
                 muestra.getLinea(),
-                muestra.getLongitudTramoCm(),
+                muestra.getLongitudTramoM(),
                 muestra.getFechaHora(),
                 muestra.getOperador(),
                 muestra.getObservaciones(),
                 muestra.getEstado(),
-                muestra.getComentarioRevision(),
                 muestra.getFotoNombre(),
-                muestra.cantidadContada(),
-                muestra.getCantidadManual(),
+                muestra.getChoritos().size(),
                 promedio,
                 muestra.getChoritos().stream().map(ChoritoResponse::desde).toList(),
                 muestra.getCreadoEn(),

@@ -1,6 +1,5 @@
 package com.duoc.aquasample.ui.editarmuestra
 
-import com.duoc.aquasample.data.model.CampoMuestra
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +61,6 @@ fun EditarMuestraScreen(
         onLineaChange = viewModel::onLineaChange,
         onLongitudChange = viewModel::onLongitudChange,
         onObservacionesChange = viewModel::onObservacionesChange,
-        onCantidadChange = viewModel::onCantidadChange,
         onGuardar = viewModel::guardar,
         onVolver = onVolver
     )
@@ -77,7 +75,6 @@ fun EditarMuestraContent(
     onLineaChange: (Int) -> Unit,
     onLongitudChange: (String) -> Unit,
     onObservacionesChange: (String) -> Unit,
-    onCantidadChange: (String) -> Unit = {},
     onGuardar: () -> Unit,
     onVolver: () -> Unit
 ) {
@@ -107,8 +104,8 @@ fun EditarMuestraContent(
             }
             !uiState.permitido -> Box(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    "Solo el Operador y el Supervisor pueden editar, y solo muestras que no estén validadas. " +
-                        "Una validada la reabre el Supervisor cambiándola a Observado.",
+                    "Solo el Operador puede editar, y solo muestras que no estén validadas. " +
+                        "Para corregir una validada, cámbiala primero a Observado.",
                     modifier = Modifier.testTag("editar_no_permitido")
                 )
             }
@@ -125,8 +122,7 @@ fun EditarMuestraContent(
                     etiqueta = "Centro de cultivo",
                     opciones = Catalogos.centros,
                     seleccionada = uiState.centro,
-                    onSeleccion = onCentroChange,
-                    error = uiState.erroresCampo[CampoMuestra.CENTRO]
+                    onSeleccion = onCentroChange
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SelectorDesplegable(
@@ -134,8 +130,7 @@ fun EditarMuestraContent(
                         opciones = Catalogos.trenes,
                         seleccionada = uiState.tren,
                         onSeleccion = onTrenChange,
-                        modifier = Modifier.weight(1f),
-                        error = uiState.erroresCampo[CampoMuestra.TREN]
+                        modifier = Modifier.weight(1f)
                     )
                     SelectorDesplegable(
                         etiqueta = "Línea",
@@ -143,44 +138,22 @@ fun EditarMuestraContent(
                         seleccionada = uiState.linea,
                         onSeleccion = onLineaChange,
                         textoDe = { "Línea $it" },
-                        modifier = Modifier.weight(1f),
-                        error = uiState.erroresCampo[CampoMuestra.LINEA]
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 OutlinedTextField(
                     value = uiState.longitudTexto,
                     onValueChange = onLongitudChange,
-                    label = { Text("Longitud del tramo (cm)") },
+                    label = { Text("Longitud del tramo (m)") },
                     singleLine = true,
-                    isError = uiState.erroresCampo[CampoMuestra.TRAMO] != null,
-                    supportingText = uiState.erroresCampo[CampoMuestra.TRAMO]?.let { mensaje -> @Composable { Text(mensaje) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().testTag("campo_longitud")
-                )
-                OutlinedTextField(
-                    value = uiState.cantidadTexto,
-                    onValueChange = onCantidadChange,
-                    label = { Text("Total corregido (opcional)") },
-                    placeholder = { Text("${uiState.cantidadMarcas}") },
-                    singleLine = true,
-                    isError = uiState.erroresCampo[CampoMuestra.CANTIDAD] != null,
-                    supportingText = {
-                        Text(uiState.erroresCampo[CampoMuestra.CANTIDAD] ?: "Vacío = se usan las ${uiState.cantidadMarcas} marcas")
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("campo_cantidad")
                 )
                 OutlinedTextField(
                     value = uiState.observaciones,
                     onValueChange = onObservacionesChange,
                     label = { Text("Observaciones") },
-                    isError = uiState.erroresCampo[CampoMuestra.OBSERVACIONES] != null,
-                    supportingText = {
-                        Text(
-                            uiState.erroresCampo[CampoMuestra.OBSERVACIONES]
-                                ?: "${uiState.observaciones.length}/${ValidadorMuestra.MAX_OBSERVACIONES}"
-                        )
-                    },
+                    supportingText = { Text("${uiState.observaciones.length}/${ValidadorMuestra.MAX_OBSERVACIONES}") },
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth().testTag("campo_observaciones")
                 )

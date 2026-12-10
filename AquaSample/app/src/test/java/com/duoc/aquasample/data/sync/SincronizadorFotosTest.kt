@@ -112,7 +112,7 @@ class SincronizadorFotosTest {
     }
 
     private fun servidor(uuid: String, fotoNombre: String?) = MuestraServidor(
-        id = 50, uuid = uuid, centro = "Centro Bahía Norte", tren = "Tren 1", linea = 2, longitudTramoCm = 1.5,
+        id = 50, uuid = uuid, centro = "Centro Bahía Norte", tren = "Tren 1", linea = 2, longitudTramoM = 1.5,
         fechaHora = "2026-11-24T10:00:00", operador = "op@test.cl", observaciones = null,
         estado = "VALIDADO", fotoNombre = fotoNombre, choritos = emptyList()
     )
@@ -159,15 +159,5 @@ class SincronizadorFotosTest {
 
         assertEquals(ResultadoSync.Reintentar(0), sincronizador.sincronizarTodo())
         coVerify(exactly = 0) { api.listarMuestras() }
-    }
-
-    @Test
-    fun `sin sesion la foto no se da por subida`() = runTest {
-        val muestra = sincronizada(1, foto("a.jpg"))
-        every { repository.observarMuestras(any()) } returns flowOf(listOf(muestra))
-        coEvery { api.subirFoto(any(), any()) } returns error(403)
-
-        assertFalse(sincronizador.subirFotosPendientes())
-        assertTrue(almacen.subidas.isEmpty())
     }
 }

@@ -1,6 +1,5 @@
 package com.duoc.aquasample.data.model
 
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,7 +34,7 @@ class ValidadorMuestraTest {
     fun `la longitud del tramo debe ser mayor a cero`() {
         assertEquals(
             listOf("La longitud del tramo debe ser mayor a 0"),
-            errores(muestraDePrueba().copy(longitudTramoCm = 0.0))
+            errores(muestraDePrueba().copy(longitudTramoM = 0.0))
         )
     }
 
@@ -95,48 +94,5 @@ class ValidadorMuestraTest {
 
         // Pendiente y sin choritos sí es válida (todavía no se cuenta).
         assertTrue(errores(muestraDePrueba(choritos = emptyList())).isEmpty())
-    }
-
-    private val ahora = LocalDateTime.of(2026, 12, 1, 12, 0)
-
-    @Test
-    fun `la fecha no puede ser futura, con 5 minutos de margen`() {
-        val enMargen = muestraDePrueba(fechaHora = ahora.plusMinutes(4))
-        assertTrue(ValidadorMuestra.erroresPorCampo(enMargen, ahora).isEmpty())
-
-        val futura = muestraDePrueba(fechaHora = ahora.plusDays(1))
-        assertEquals(
-            mapOf(CampoMuestra.FECHA to "La fecha no puede ser futura"),
-            ValidadorMuestra.erroresPorCampo(futura, ahora)
-        )
-    }
-
-    @Test
-    fun `el tramo tiene un maximo`() {
-        val largo = muestraDePrueba().copy(longitudTramoCm = ValidadorMuestra.MAX_TRAMO_CM + 1)
-        assertEquals("El tramo no puede superar 100.000 cm", ValidadorMuestra.erroresPorCampo(largo)[CampoMuestra.TRAMO])
-        assertTrue(errores(muestraDePrueba().copy(longitudTramoCm = ValidadorMuestra.MAX_TRAMO_CM)).isEmpty())
-    }
-
-    @Test
-    fun `el total corregido debe estar en rango y reemplaza a las marcas`() {
-        val fuera = muestraDePrueba().copy(cantidadManual = ValidadorMuestra.MAX_CANTIDAD + 1)
-        assertEquals("La cantidad debe estar entre 0 y 9999", ValidadorMuestra.erroresPorCampo(fuera)[CampoMuestra.CANTIDAD])
-
-        val negativo = muestraDePrueba().copy(cantidadManual = -1)
-        assertTrue(CampoMuestra.CANTIDAD in ValidadorMuestra.erroresPorCampo(negativo))
-
-        // Sin marcas pero con total corregido, se puede validar.
-        val corregida = muestraDePrueba(choritos = emptyList()).copy(cantidadManual = 30, estado = EstadoRevision.VALIDADO)
-        assertTrue(errores(corregida).isEmpty())
-    }
-
-    @Test
-    fun `cada error queda bajo su campo`() {
-        val mala = muestraDePrueba(linea = 0).copy(centro = "", tren = "", fotoPath = null, longitudTramoCm = 0.0)
-        assertEquals(
-            setOf(CampoMuestra.CENTRO, CampoMuestra.TREN, CampoMuestra.LINEA, CampoMuestra.TRAMO, CampoMuestra.FOTO),
-            ValidadorMuestra.erroresPorCampo(mala).keys
-        )
     }
 }

@@ -6,7 +6,6 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.PUT
 import retrofit2.http.Part
@@ -45,25 +44,6 @@ interface AquaSampleApi {
      */
     @POST("api/usuarios")
     suspend fun registrarUsuario(@Body usuario: RegistroUsuarioRequest): UsuarioRemotoResponse
-
-    // --- Sesión ---
-
-    /** Verifica la clave con Insforge y devuelve el token del backend (401 clave mala, 403 correo sin verificar). */
-    @POST("api/auth/login")
-    suspend fun iniciarSesion(@Body datos: LoginRequest): Response<LoginResponse>
-
-    /** Invalida el token. Se pasa la cabecera a mano porque la sesión local ya se cerró. */
-    @POST("api/auth/registro")
-    suspend fun crearCuenta(@Body datos: CrearCuentaRequest): Response<CrearCuentaResponse>
-
-    @POST("api/auth/recuperar")
-    suspend fun enviarCodigoRecuperacion(@Body datos: RecuperarRequest): Response<ResponseBody>
-
-    @POST("api/auth/restablecer")
-    suspend fun restablecerContrasena(@Body datos: RestablecerRequest): Response<ResponseBody>
-
-    @POST("api/auth/logout")
-    suspend fun cerrarSesion(@Header("Authorization") autorizacion: String): Response<ResponseBody>
 
     // --- Administrador ---
 

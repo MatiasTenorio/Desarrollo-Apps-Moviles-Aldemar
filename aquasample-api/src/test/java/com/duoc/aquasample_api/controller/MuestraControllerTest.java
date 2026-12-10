@@ -25,12 +25,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Prueba solo la capa web (rutas, validación, códigos HTTP); el servicio es un mock. */
-// La autorización se prueba aparte (AutorizacionInterceptorTest); aquí se prueba solo el controlador.
-@TestPropertySource(properties = "aquasample.auth.habilitada=false")
 @WebMvcTest(MuestraController.class)
 class MuestraControllerTest {
 
@@ -46,7 +43,7 @@ class MuestraControllerTest {
               "centro": "Centro Bahía Norte",
               "tren": "Tren 1",
               "linea": 2,
-              "longitudTramoCm": 1.5,
+              "longitudTramoM": 1.5,
               "fechaHora": "2026-11-24T09:15:00",
               "operador": "operador1",
               "observaciones": "Sin novedades",

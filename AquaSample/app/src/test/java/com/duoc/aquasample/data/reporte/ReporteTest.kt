@@ -29,13 +29,6 @@ class ReporteTest {
         assertEquals("5,5 cm", primera.tamanoPromedio)
         assertEquals("Sin novedades", primera.observaciones)
         assertEquals("operador1", primera.operador)
-        assertEquals("Validado", primera.revision)
-    }
-
-    @Test
-    fun `el total del reporte usa la correccion manual`() {
-        val corregida = muestraDePrueba().copy(estado = EstadoRevision.VALIDADO, cantidadManual = 120)
-        assertEquals(120, filasReporte(listOf(corregida)).single().cantidadChoritos)
     }
 
     @Test

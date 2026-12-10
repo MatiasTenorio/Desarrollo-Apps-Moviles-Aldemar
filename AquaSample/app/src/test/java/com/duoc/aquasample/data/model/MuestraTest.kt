@@ -13,20 +13,6 @@ class MuestraTest {
     }
 
     @Test
-    fun `un total corregido reemplaza al conteo de marcas`() {
-        val corregida = muestraDePrueba().copy(cantidadManual = 40)
-        assertEquals(40, corregida.cantidadChoritos)
-        assertEquals(true, corregida.totalCorregido)
-        assertEquals(false, muestraDePrueba().totalCorregido)
-    }
-
-    @Test
-    fun `cada centro tiene su concesion`() {
-        assertEquals("CON-10421", Catalogos.concesionDe("Centro Bahía Norte"))
-        assertEquals("Sin concesión registrada", Catalogos.concesionDe("Otro"))
-    }
-
-    @Test
     fun `el tamaño promedio ignora los choritos sin medir`() {
         val muestra = muestraDePrueba(
             choritos = listOf(

@@ -55,8 +55,8 @@ public class Muestra {
     @Column(nullable = false)
     private Integer linea;
 
-    @Column(name = "longitud_tramo_cm", nullable = false)
-    private Double longitudTramoCm;
+    @Column(name = "longitud_tramo_m", nullable = false)
+    private Double longitudTramoM;
 
     @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
@@ -67,20 +67,12 @@ public class Muestra {
     @Column(nullable = false, length = 500)
     private String observaciones = "";
 
-    /** Comentario del Supervisor al observar o validar la muestra. */
-    @Column(name = "comentario_revision", nullable = false, length = 500)
-    private String comentarioRevision = "";
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoRevision estado = EstadoRevision.PENDIENTE;
 
     @Column(name = "foto_nombre")
     private String fotoNombre;
-
-    /** Total corregido a mano por el operador; null = el total son los choritos marcados. */
-    @Column(name = "cantidad_manual")
-    private Integer cantidadManual;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "muestra_id", nullable = false)
@@ -94,9 +86,4 @@ public class Muestra {
     @UpdateTimestamp
     @Column(name = "actualizado_en", nullable = false)
     private LocalDateTime actualizadoEn;
-
-    /** El total que vale para reportes: el corregido si existe, si no las marcas. */
-    public int cantidadContada() {
-        return cantidadManual != null ? cantidadManual : choritos.size();
-    }
 }

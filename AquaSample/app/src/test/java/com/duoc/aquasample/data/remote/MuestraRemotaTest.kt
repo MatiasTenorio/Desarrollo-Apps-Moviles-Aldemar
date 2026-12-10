@@ -62,19 +62,10 @@ class MuestraRemotaTest {
 
     private fun servidor(estado: String = "VALIDADO") = MuestraServidor(
         id = 50, uuid = "uuid-1", centro = "Centro Isla Verde", tren = "Tren 2", linea = 4,
-        longitudTramoCm = 2.0, fechaHora = "2026-11-24T09:15:00", operador = "a@test.cl",
+        longitudTramoM = 2.0, fechaHora = "2026-11-24T09:15:00", operador = "a@test.cl",
         observaciones = null, estado = estado, fotoNombre = "f.jpg",
         choritos = listOf(ChoritoRemoto(numero = 1, posX = 0.5, posY = 0.25, tamanoCm = 4.5))
     )
-
-    @Test
-    fun `el total corregido viaja en ambos sentidos`() {
-        val local = servidor().copy(cantidadManual = 25).aMuestraLocal(local = null)
-        assertEquals(25, local.cantidadManual)
-        assertEquals(25, local.cantidadChoritos)
-
-        assertEquals(25, muestraDePrueba().copy(cantidadManual = 25).aRemota().cantidadManual)
-    }
 
     @Test
     fun `una muestra del servidor se convierte al modelo local como sincronizada`() {

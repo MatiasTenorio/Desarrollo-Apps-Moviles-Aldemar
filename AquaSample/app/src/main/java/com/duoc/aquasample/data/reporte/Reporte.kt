@@ -17,9 +17,7 @@ data class FilaReporte(
     val cantidadChoritos: Int,
     val tamanoPromedio: String,
     val operador: String,
-    val observaciones: String,
-    /** Estado de revisión (la pauta pide fecha, centro, tren, línea, total y revisión). */
-    val revision: String = ""
+    val observaciones: String
 )
 
 private val FORMATO_FECHA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
@@ -39,8 +37,7 @@ fun filasReporte(muestras: List<Muestra>): List<FilaReporte> = muestras
             cantidadChoritos = muestra.cantidadChoritos,
             tamanoPromedio = muestra.tamanoPromedioCm?.let { "%.1f cm".format(LOCALE_CL, it) } ?: "—",
             operador = muestra.operador,
-            observaciones = muestra.observaciones.ifBlank { "—" },
-            revision = muestra.estado.etiqueta
+            observaciones = muestra.observaciones.ifBlank { "—" }
         )
     }
 

@@ -12,7 +12,5 @@ data class Usuario(
     val nombreUsuario: String,
     val contrasena: String,
     val rol: Rol,
-    val correo: String = nombreUsuario,
-    /** Token de sesión del backend; va en cada petición como "Authorization: Bearer token". */
-    val token: String? = null
+    val correo: String = nombreUsuario
 )

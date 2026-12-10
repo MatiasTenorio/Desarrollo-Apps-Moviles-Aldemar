@@ -23,7 +23,7 @@ public final class TestDatos {
         choritos.add(new ChoritoRequest(1, 0.25, 0.40, 5.0));
         choritos.add(new ChoritoRequest(2, 0.60, 0.70, 6.0));
         return new MuestraRequest(UUID, " Centro Bahía Norte ", "Tren 1", 2, 1.5, FECHA,
-                "operador1", " Sin novedades ", null, null, "muestra_1.jpg", null, choritos);
+                "operador1", " Sin novedades ", null, "muestra_1.jpg", choritos);
     }
 
     public static Muestra muestra(Long id) {
@@ -31,6 +31,6 @@ public final class TestDatos {
         choritos.add(new Chorito(10L, 1, 0.25, 0.40, 5.0));
         choritos.add(new Chorito(11L, 2, 0.60, 0.70, 6.0));
         return new Muestra(id, UUID, "Centro Bahía Norte", "Tren 1", 2, 1.5, FECHA, "operador1",
-                "Sin novedades", "", EstadoRevision.PENDIENTE, "muestra_1.jpg", null, choritos, FECHA, FECHA);
+                "Sin novedades", EstadoRevision.PENDIENTE, "muestra_1.jpg", choritos, FECHA, FECHA);
     }
 }

@@ -52,9 +52,6 @@ abstract class MuestraDao {
     @Query("SELECT * FROM muestras WHERE estadoSync = 'PENDIENTE' ORDER BY fechaHoraEpochMs ASC")
     abstract suspend fun obtenerPendientesSync(): List<MuestraConChoritos>
 
-    @Query("SELECT COUNT(*) FROM muestras WHERE estadoSync = 'PENDIENTE'")
-    abstract fun observarCantidadPendientes(): Flow<Int>
-
     @Transaction
     @Query("SELECT * FROM muestras WHERE uuid = :uuid")
     abstract suspend fun obtenerPorUuid(uuid: String): MuestraConChoritos?
@@ -85,12 +82,6 @@ abstract class MuestraDao {
             "actualizadoEnEpochMs = :ahoraEpochMs WHERE id = :id"
     )
     abstract suspend fun actualizarEstado(id: Long, estado: String, ahoraEpochMs: Long)
-
-    @Query(
-        "UPDATE muestras SET estado = :estado, comentarioRevision = :comentario, estadoSync = 'PENDIENTE', " +
-            "actualizadoEnEpochMs = :ahoraEpochMs WHERE id = :id"
-    )
-    abstract suspend fun actualizarRevision(id: Long, estado: String, comentario: String, ahoraEpochMs: Long)
 
     @Query("UPDATE muestras SET estadoSync = 'SINCRONIZADO', remoteId = :remoteId WHERE id = :id")
     abstract suspend fun marcarSincronizada(id: Long, remoteId: Long)
