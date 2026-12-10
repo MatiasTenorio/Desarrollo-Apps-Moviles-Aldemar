@@ -1,5 +1,7 @@
 package com.duoc.aquasample.ui.editarmuestra
 
+import com.duoc.aquasample.data.model.ValidadorMuestra
+import com.duoc.aquasample.data.model.CampoMuestra
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -36,9 +38,19 @@ data class EditarMuestraUiState(
     /** Texto tal como lo escribe el usuario (acepta coma o punto decimal). */
     val longitudTexto: String = "",
     val observaciones: String = "",
+    /** Total corregido a mano; vacío = el total son las marcas. */
+    val cantidadTexto: String = "",
+    val cantidadMarcas: Int = 0,
     val errores: List<String> = emptyList(),
+    /** Errores bajo cada campo (reglas de ValidadorMuestra). */
+    val erroresCampo: Map<CampoMuestra, String> = emptyMap(),
     val guardando: Boolean = false,
     val guardado: Boolean = false
+)
+
+private val CAMPOS_EDITABLES = setOf(
+    CampoMuestra.CENTRO, CampoMuestra.TREN, CampoMuestra.LINEA,
+    CampoMuestra.TRAMO, CampoMuestra.CANTIDAD, CampoMuestra.OBSERVACIONES
 )
 
 /** "12,5" o "12.5" → 12.5; null si no es un número. */
@@ -74,18 +86,30 @@ class EditarMuestraViewModel(
                     centro = muestra.centro,
                     tren = muestra.tren,
                     linea = muestra.linea,
-                    longitudTexto = muestra.longitudTramoM.toString().removeSuffix(".0").replace('.', ','),
-                    observaciones = muestra.observaciones
+                    longitudTexto = muestra.longitudTramoCm.toString().removeSuffix(".0").replace('.', ','),
+                    observaciones = muestra.observaciones,
+                    cantidadTexto = muestra.cantidadManual?.toString().orEmpty(),
+                    cantidadMarcas = muestra.choritos.size
                 )
             }
         }
     }
 
-    fun onCentroChange(valor: String) = _uiState.update { it.copy(centro = valor, errores = emptyList()) }
-    fun onTrenChange(valor: String) = _uiState.update { it.copy(tren = valor, errores = emptyList()) }
-    fun onLineaChange(valor: Int) = _uiState.update { it.copy(linea = valor, errores = emptyList()) }
-    fun onLongitudChange(valor: String) = _uiState.update { it.copy(longitudTexto = valor, errores = emptyList()) }
-    fun onObservacionesChange(valor: String) = _uiState.update { it.copy(observaciones = valor, errores = emptyList()) }
+    fun onCentroChange(valor: String) = _uiState.update { it.limpiando(CampoMuestra.CENTRO).copy(centro = valor) }
+    fun onTrenChange(valor: String) = _uiState.update { it.limpiando(CampoMuestra.TREN).copy(tren = valor) }
+    fun onLineaChange(valor: Int) = _uiState.update { it.limpiando(CampoMuestra.LINEA).copy(linea = valor) }
+    fun onLongitudChange(valor: String) = _uiState.update { it.limpiando(CampoMuestra.TRAMO).copy(longitudTexto = valor) }
+    fun onObservacionesChange(valor: String) =
+        _uiState.update { it.limpiando(CampoMuestra.OBSERVACIONES).copy(observaciones = valor) }
+
+    fun onCantidadChange(valor: String) {
+        if (valor.length <= 5 && valor.all { it.isDigit() }) {
+            _uiState.update { it.limpiando(CampoMuestra.CANTIDAD).copy(cantidadTexto = valor) }
+        }
+    }
+
+    private fun EditarMuestraUiState.limpiando(campo: CampoMuestra) =
+        copy(errores = emptyList(), erroresCampo = erroresCampo - campo)
 
     /**
      * Guarda con repository.guardar: ahí corre ValidadorMuestra (mismas reglas
@@ -99,7 +123,9 @@ class EditarMuestraViewModel(
 
         val longitud = leerDecimal(estado.longitudTexto)
         if (longitud == null) {
-            _uiState.update { it.copy(errores = listOf("Escribe la longitud del tramo como número")) }
+            _uiState.update {
+                it.copy(erroresCampo = it.erroresCampo + (CampoMuestra.TRAMO to "Escribe la longitud del tramo como número"))
+            }
             return
         }
 
@@ -107,9 +133,16 @@ class EditarMuestraViewModel(
             centro = estado.centro,
             tren = estado.tren,
             linea = estado.linea,
-            longitudTramoM = longitud,
-            observaciones = estado.observaciones.trim()
+            longitudTramoCm = longitud,
+            observaciones = estado.observaciones.trim(),
+            cantidadManual = estado.cantidadTexto.toIntOrNull()
         )
+        // Las mismas reglas que al crear, con cada mensaje bajo su campo.
+        val errores = ValidadorMuestra.erroresPorCampo(editada).filterKeys { it in CAMPOS_EDITABLES }
+        if (errores.isNotEmpty()) {
+            _uiState.update { it.copy(erroresCampo = errores) }
+            return
+        }
         _uiState.update { it.copy(guardando = true, errores = emptyList()) }
         viewModelScope.launch {
             runCatching { repository.guardar(editada) }

@@ -44,6 +44,7 @@ data class ProfileUiState(
 
 internal fun Rol.etiqueta(): String = when (this) {
     Rol.OPERADOR -> "Operador"
+    Rol.SUPERVISOR -> "Supervisor técnico"
     Rol.ANALISTA -> "Analista de reportes"
     Rol.ADMINISTRADOR -> "Administrador"
 }
@@ -73,7 +74,9 @@ internal fun contarParaAnalista(muestras: List<Muestra>): Pair<Int, Int> {
 class ProfileViewModel(
     private val sesion: SesionRepository,
     repository: MuestraRepository,
-    private val hoy: () -> LocalDate = { LocalDate.now() }
+    private val hoy: () -> LocalDate = { LocalDate.now() },
+    /** En la app real también invalida el token en el backend (AppContainer.cerrarSesion). */
+    private val alCerrarSesion: () -> Unit = sesion::cerrar
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -121,14 +124,18 @@ class ProfileViewModel(
     }
 
     fun cerrarSesion() {
-        sesion.cerrar()
+        alCerrarSesion()
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                ProfileViewModel(container.sesionRepository, container.muestraRepository)
+                ProfileViewModel(
+                    container.sesionRepository,
+                    container.muestraRepository,
+                    alCerrarSesion = container::cerrarSesion
+                )
             }
         }
     }

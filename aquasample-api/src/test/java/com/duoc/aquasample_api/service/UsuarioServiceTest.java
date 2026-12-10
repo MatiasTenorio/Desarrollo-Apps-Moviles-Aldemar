@@ -61,6 +61,26 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void registrarNuevoCreaUnOperadorYNoTocaUnoExistente() {
+        when(usuarioRepository.findByCorreo("nuevo@test.cl")).thenReturn(Optional.empty());
+        saveDevuelveLaEntidad();
+
+        UsuarioResponse nuevo = usuarioService.registrarNuevo(" Nuevo@Test.cl ", " Ana Pérez ");
+
+        assertThat(nuevo.getNombre()).isEqualTo("Ana Pérez");
+        assertThat(nuevo.getRol()).isEqualTo(Rol.OPERADOR);
+
+        Usuario admin = new Usuario();
+        admin.setId(9L);
+        admin.setCorreo("jefe@test.cl");
+        admin.setNombre("Jefa");
+        admin.setRol(Rol.ADMINISTRADOR);
+        when(usuarioRepository.findByCorreo("jefe@test.cl")).thenReturn(Optional.of(admin));
+
+        assertThat(usuarioService.registrarNuevo("jefe@test.cl", "Otro").getRol()).isEqualTo(Rol.ADMINISTRADOR);
+    }
+
+    @Test
     void elPrimerAccesoCreaUnOperadorConElNombreDelCorreo() {
         when(usuarioRepository.findByCorreo("operador1@test.cl")).thenReturn(Optional.empty());
         saveDevuelveLaEntidad();

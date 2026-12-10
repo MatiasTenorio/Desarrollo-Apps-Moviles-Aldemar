@@ -1,5 +1,8 @@
 package com.duoc.aquasample.ui.newSample
 
+import com.duoc.aquasample.data.model.Catalogos
+import com.duoc.aquasample.data.model.CampoMuestra
+import com.duoc.aquasample.data.model.formatearCm
 import androidx.compose.foundation.layout.imePadding
 import com.duoc.aquasample.ui.components.SuperficieClara
 import com.duoc.aquasample.ui.theme.AldemarTexto
@@ -125,10 +128,16 @@ fun NewSampleGuardarScreen(
                 SuperficieClara {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilaResumen("Centro", muestra.centro)
+                        FilaResumen("Concesión", Catalogos.concesionDe(muestra.centro))
                         FilaResumen("Tren", muestra.tren)
                         FilaResumen("Línea", "Línea ${muestra.linea}")
-                        FilaResumen("Longitud del tramo", "%.2f m".format(LOCALE_CL, muestra.longitudTramoM))
+                        FilaResumen("Longitud del tramo", formatearCm(muestra.longitudTramoCm))
                         FilaResumen("Fecha y hora", muestra.fechaHora.format(FORMATO_FECHA_HORA))
+                        FilaResumen(
+                            "Total de choritos",
+                            if (muestra.totalCorregido) "${muestra.cantidadChoritos} (corregido; ${muestra.choritos.size} marcas)"
+                            else "${muestra.cantidadChoritos}"
+                        )
                         FilaResumen("Operador", muestra.operador)
                     }
                 }
@@ -142,8 +151,12 @@ fun NewSampleGuardarScreen(
                 value = uiState.observaciones,
                 onValueChange = viewModel::onObservacionesChange,
                 placeholder = { Text("Opcional: estado de la línea, clima, incidencias...") },
+                isError = uiState.erroresCampo[CampoMuestra.OBSERVACIONES] != null,
                 supportingText = {
-                    Text("${uiState.observaciones.length} / ${ValidadorMuestra.MAX_OBSERVACIONES}")
+                    Text(
+                        uiState.erroresCampo[CampoMuestra.OBSERVACIONES]
+                            ?: "${uiState.observaciones.length} / ${ValidadorMuestra.MAX_OBSERVACIONES}"
+                    )
                 },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier

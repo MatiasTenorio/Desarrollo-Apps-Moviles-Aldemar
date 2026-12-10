@@ -1,5 +1,6 @@
 package com.duoc.aquasample.ui.profile
 
+import org.junit.Assert.assertTrue
 import com.duoc.aquasample.data.model.EstadoRevision
 import com.duoc.aquasample.data.model.Muestra
 import com.duoc.aquasample.data.model.Rol
@@ -115,5 +116,13 @@ class ProfileViewModelTest {
     @Test
     fun `etiqueta del rol administrador`() {
         assertEquals("Administrador", Rol.ADMINISTRADOR.etiqueta())
+        assertEquals("Supervisor técnico", Rol.SUPERVISOR.etiqueta())
+    }
+
+    @Test
+    fun `cerrar sesion usa la accion recibida`() {
+        var cerrada = false
+        ProfileViewModel(sesion, repository, hoy = { hoy }, alCerrarSesion = { cerrada = true }).cerrarSesion()
+        assertTrue(cerrada)
     }
 }

@@ -1,5 +1,6 @@
 package com.duoc.aquasample.ui.home
 
+import com.duoc.aquasample.data.repository.avisoReferencial
 import com.duoc.aquasample.ui.components.SuperficieClara
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,9 +112,10 @@ private fun DatosMar(condiciones: CondicionesMarinas) {
     }
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        "Fuente: Open-Meteo Marine (referencial)" + (condiciones.hora?.let { " · ${it.replace('T', ' ')}" } ?: ""),
+        avisoReferencial(condiciones),
         fontSize = 11.sp,
-        color = Color.Gray
+        color = Color.Gray,
+        modifier = Modifier.testTag("aviso_referencial")
     )
 }
 

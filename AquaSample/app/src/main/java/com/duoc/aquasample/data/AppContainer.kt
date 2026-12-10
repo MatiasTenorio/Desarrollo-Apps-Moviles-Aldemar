@@ -1,5 +1,16 @@
 package com.duoc.aquasample.data
 
+import com.duoc.aquasample.data.auth.ServicioCuentasBackend
+import com.duoc.aquasample.data.auth.ServicioCuentas
+import kotlinx.coroutines.flow.Flow
+import com.duoc.aquasample.data.sync.MonitorConexionAndroid
+import com.duoc.aquasample.data.sync.MonitorConexion
+import okhttp3.OkHttpClient
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import com.duoc.aquasample.data.repository.AlmacenSesionAndroid
 import com.duoc.aquasample.data.repository.EliminadorMuestras
 import com.duoc.aquasample.data.sync.AlmacenFotosAndroid
 import com.duoc.aquasample.data.repository.DirectorioUsuariosRemoto
@@ -7,7 +18,7 @@ import com.duoc.aquasample.data.repository.DirectorioUsuarios
 import android.content.Context
 import androidx.room.Room
 import com.duoc.aquasample.data.auth.Autenticador
-import com.duoc.aquasample.data.auth.AutenticadorInsforge
+import com.duoc.aquasample.data.auth.AutenticadorBackend
 import com.duoc.aquasample.data.repository.UsuariosRepository
 import com.duoc.aquasample.data.repository.UsuariosRepositoryImpl
 import dev.insforge.auth.Auth
@@ -39,10 +50,20 @@ class AppContainer(context: Context) {
         AquaSampleDatabase::class.java,
         AquaSampleDatabase.NOMBRE
     )
+        .addMigrations(
+            AquaSampleDatabase.MIGRACION_2_3,
+            AquaSampleDatabase.MIGRACION_3_4,
+            AquaSampleDatabase.MIGRACION_4_5
+        )
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
     val programadorSincronizacion: ProgramadorSincronizacion = ProgramadorSincronizacion(context)
+
+    val monitorConexion: MonitorConexion = MonitorConexionAndroid(context)
+
+    /** Cuántas muestras esperan subir al backend (para el aviso sin conexión). */
+    val pendientesSync: Flow<Int> by lazy { database.muestraDao().observarCantidadPendientes() }
 
     val muestraRepository: MuestraRepository by lazy {
         MuestraRepositoryImpl(
@@ -52,8 +73,28 @@ class AppContainer(context: Context) {
     }
 
     private val api: AquaSampleApi by lazy {
+        // Cada petición al backend lleva el token de la sesión. Si el backend
+        // responde 401 (token vencido o revocado), se cierra la sesión local y
+        // la app vuelve al Login.
+        val cliente = OkHttpClient.Builder()
+            .addInterceptor { cadena ->
+                val pedido = cadena.request()
+                val token = sesionRepository.token
+                val conToken = if (token != null && pedido.header("Authorization") == null) {
+                    pedido.newBuilder().header("Authorization", "Bearer $token").build()
+                } else {
+                    pedido
+                }
+                val respuesta = cadena.proceed(conToken)
+                if (respuesta.code == 401 && token != null && !pedido.url.encodedPath.startsWith("/api/auth/")) {
+                    sesionRepository.cerrar()
+                }
+                respuesta
+            }
+            .build()
         Retrofit.Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
+            .client(cliente)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AquaSampleApi::class.java)
@@ -73,7 +114,18 @@ class AppContainer(context: Context) {
 
     val generadorReporte: GeneradorReporte by lazy { GeneradorReportePdf(context.applicationContext) }
 
-    val sesionRepository: SesionRepository = SesionRepository()
+    val sesionRepository: SesionRepository = SesionRepository(AlmacenSesionAndroid(context))
+
+    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Cierra la sesión local al tiro y avisa al backend para invalidar el token (si hay red). */
+    fun cerrarSesion() {
+        val token = sesionRepository.token
+        sesionRepository.cerrar()
+        if (token != null) {
+            alcance.launch { runCatching { api.cerrarSesion("Bearer $token") } }
+        }
+    }
 
 
     private val insforgeConfigurado: Boolean =
@@ -88,13 +140,9 @@ class AppContainer(context: Context) {
         }
     }
 
-    val autenticador: Autenticador by lazy {
-        AutenticadorInsforge(
-            iniciarEnInsforge = { correo, clave -> insforge?.auth?.signIn(email = correo, password = clave) },
-            api = api,
-            configurado = insforgeConfigurado
-        )
-    }
+    val autenticador: Autenticador by lazy { AutenticadorBackend(api) }
+
+    val servicioCuentas: ServicioCuentas by lazy { ServicioCuentasBackend(api) }
 
     val eliminadorMuestras: EliminadorMuestras by lazy { EliminadorMuestras(muestraRepository, api, fotoRepository) }
 

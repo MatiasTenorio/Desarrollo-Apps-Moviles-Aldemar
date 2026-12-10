@@ -1,5 +1,6 @@
 package com.duoc.aquasample.ui.home
 
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.Group
 import com.duoc.aquasample.ui.components.Tinta
@@ -174,6 +175,43 @@ fun HomeScreen(
                     }
                 }
 
+            } else if (uiState.puedeRevisar) {
+                // Supervisor: su tarea principal es revisar las muestras.
+                Card(
+                    onClick = onNavigateToHistory,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp)
+                        .testTag("tarjeta_revisar"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = AldemarPrincipal)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 120.dp)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(Color.White.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Verified, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text("Revisar muestras", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(
+                                "Observa, corrige y valida lo que envían los operadores",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
             } else if (uiState.puedeAdministrarUsuarios) {
                 // Administrador: su tarea principal es gestionar usuarios.
                 Card(
@@ -214,7 +252,7 @@ fun HomeScreen(
             }
 
             // El Analista no tiene tarjeta principal: parte directo con Historial y Perfil.
-            if (uiState.puedeRegistrar || uiState.puedeAdministrarUsuarios) {
+            if (uiState.puedeRegistrar || uiState.puedeAdministrarUsuarios || uiState.puedeRevisar) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 

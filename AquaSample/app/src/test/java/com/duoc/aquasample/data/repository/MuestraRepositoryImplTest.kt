@@ -128,6 +128,12 @@ class MuestraRepositoryImplTest {
     }
 
     @Test
+    fun `revisar guarda estado y comentario recortado, y avisa para sincronizar`() = runTest {
+        repository.revisar(5, EstadoRevision.OBSERVADO, "  Recontar  ")
+        coVerify { dao.actualizarRevision(id = 5, estado = "OBSERVADO", comentario = "Recontar", ahoraEpochMs = ahora) }
+    }
+
+    @Test
     fun `eliminar y marcar sincronizacion delegan en el dao`() = runTest {
         repository.eliminar(3)
         repository.marcarSincronizada(id = 4, remoteId = 400)

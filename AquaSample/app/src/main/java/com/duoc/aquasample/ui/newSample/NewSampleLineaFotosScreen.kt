@@ -1,5 +1,16 @@
 package com.duoc.aquasample.ui.newSample
 
+import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
+import java.time.LocalDate
+import java.time.Instant
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
+import com.duoc.aquasample.data.model.Catalogos
+import com.duoc.aquasample.data.model.CampoMuestra
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.CalendarMonth
 import com.duoc.aquasample.ui.components.Tinta
 import androidx.compose.foundation.layout.imePadding
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,6 +87,8 @@ fun NewSampleLineaFotosScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var mostrarSelectorFoto by remember { mutableStateOf(false) }
+    var mostrarCalendario by remember { mutableStateOf(false) }
+    val errores = uiState.erroresCampo
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -120,8 +133,16 @@ fun NewSampleLineaFotosScreen(
                 etiqueta = "Centro de cultivo",
                 opciones = uiState.centros,
                 seleccionada = uiState.centro,
-                onSeleccion = viewModel::onCentroSeleccionado
+                onSeleccion = viewModel::onCentroSeleccionado,
+                error = errores[CampoMuestra.CENTRO]
             )
+            uiState.centro?.let {
+                Text(
+                    "Concesión: ${Catalogos.concesionDe(it)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Tinta.secundaria
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SelectorDesplegable(
@@ -129,7 +150,8 @@ fun NewSampleLineaFotosScreen(
                     opciones = uiState.trenes,
                     seleccionada = uiState.tren,
                     onSeleccion = viewModel::onTrenSeleccionado,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    error = errores[CampoMuestra.TREN]
                 )
                 SelectorDesplegable(
                     etiqueta = "Línea",
@@ -137,19 +159,43 @@ fun NewSampleLineaFotosScreen(
                     seleccionada = uiState.linea,
                     onSeleccion = viewModel::onLineaSeleccionada,
                     textoDe = { "Línea $it" },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    error = errores[CampoMuestra.LINEA]
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = uiState.longitudTramoTexto,
                 onValueChange = viewModel::onLongitudChange,
-                label = { Text("Longitud del tramo (m)") },
-                placeholder = { Text("Ej: 1,5") },
+                label = { Text("Longitud del tramo (cm)") },
+                placeholder = { Text("Ej: 950") },
                 singleLine = true,
+                isError = errores[CampoMuestra.TRAMO] != null,
+                supportingText = errores[CampoMuestra.TRAMO]?.let { mensaje -> @Composable { Text(mensaje) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("campo_tramo")
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Fecha del muestreo: por defecto, la hora de la foto; se puede cambiar el día.
+            OutlinedTextField(
+                value = uiState.fechaHora?.format(FORMATO_FECHA_MUESTREO) ?: "Se registra al agregar la foto",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Fecha y hora del muestreo") },
+                isError = errores[CampoMuestra.FECHA] != null,
+                supportingText = errores[CampoMuestra.FECHA]?.let { mensaje -> @Composable { Text(mensaje) } },
+                trailingIcon = {
+                    IconButton(onClick = { mostrarCalendario = true }) {
+                        Icon(Icons.Default.CalendarMonth, contentDescription = "Cambiar fecha")
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("campo_fecha")
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -162,16 +208,16 @@ fun NewSampleLineaFotosScreen(
                 cargando = uiState.cargandoFoto,
                 onClick = { mostrarSelectorFoto = true }
             )
-            uiState.errorFoto?.let {
+            (uiState.errorFoto ?: errores[CampoMuestra.FOTO])?.let {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Siempre habilitado: al tocarlo se muestran los errores bajo cada campo.
             Button(
-                onClick = onSiguiente,
-                enabled = uiState.puedeAvanzar,
+                onClick = { if (viewModel.validarPaso1()) onSiguiente() },
                 colors = ButtonDefaults.buttonColors(containerColor = AldemarPrincipal),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -180,6 +226,17 @@ fun NewSampleLineaFotosScreen(
                 Text("Siguiente")
             }
         }
+    }
+
+    if (mostrarCalendario) {
+        CalendarioMuestreo(
+            fechaActual = uiState.fechaHora?.toLocalDate(),
+            onElegir = {
+                viewModel.onFechaSeleccionada(it)
+                mostrarCalendario = false
+            },
+            onCerrar = { mostrarCalendario = false }
+        )
     }
 
     if (mostrarSelectorFoto) {
@@ -276,3 +333,35 @@ private fun SelectorFotoDialog(
 
 /** Nombres de los 3 pasos del indicador (los usan las 3 pantallas del asistente). */
 val PASOS_ASISTENTE = listOf("Línea y foto", "Conteo y revisión", "Guardar")
+
+private val FORMATO_FECHA_MUESTREO: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+
+/**
+ * Calendario de Material 3 para elegir el día del muestreo. No bloquea días
+ * futuros a propósito: la regla vive en ValidadorMuestra y su mensaje se ve
+ * bajo el campo (la pauta pide probar datos inválidos).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarioMuestreo(
+    fechaActual: LocalDate?,
+    onElegir: (LocalDate) -> Unit,
+    onCerrar: () -> Unit
+) {
+    val inicial = (fechaActual ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val estado = rememberDatePickerState(initialSelectedDateMillis = inicial)
+    DatePickerDialog(
+        onDismissRequest = onCerrar,
+        confirmButton = {
+            TextButton(onClick = {
+                estado.selectedDateMillis?.let { millis ->
+                    // El DatePicker entrega la medianoche UTC del día elegido.
+                    onElegir(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                } ?: onCerrar()
+            }) { Text("Aceptar") }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    ) {
+        DatePicker(state = estado)
+    }
+}

@@ -54,19 +54,29 @@ data class Muestra(
     val centro: String,
     val tren: String,
     val linea: Int,
-    val longitudTramoM: Double,
+    val longitudTramoCm: Double,
     val fechaHora: LocalDateTime,
     val operador: String,
     val observaciones: String = "",
     val estado: EstadoRevision = EstadoRevision.PENDIENTE,
+    /** Comentario del Supervisor al observar o validar. */
+    val comentarioRevision: String = "",
     val fotoPath: String? = null,
     val choritos: List<Chorito> = emptyList(),
     val estadoSync: EstadoSync = EstadoSync.PENDIENTE,
-    val remoteId: Long? = null
+    val remoteId: Long? = null,
+    /**
+     * Total corregido a mano (por ejemplo, choritos tapados que no se pudieron
+     * marcar en la foto). null = el total es la cantidad de marcas.
+     */
+    val cantidadManual: Int? = null
 ) {
-    /** El conteo se deriva de los choritos marcados: corregir = agregar/quitar marcas. */
+    /** Total de la muestra: el corregido si existe; si no, las marcas. */
     val cantidadChoritos: Int
-        get() = choritos.size
+        get() = cantidadManual ?: choritos.size
+
+    val totalCorregido: Boolean
+        get() = cantidadManual != null && cantidadManual != choritos.size
 
     val tamanoPromedioCm: Double?
         get() = choritos.mapNotNull { it.tamanoCm }
