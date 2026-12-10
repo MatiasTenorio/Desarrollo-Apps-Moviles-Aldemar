@@ -1,5 +1,7 @@
 package com.duoc.aquasample_api.dto;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.duoc.aquasample_api.model.EstadoRevision;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -37,7 +39,7 @@ public class MuestraRequest {
 
     @NotNull(message = "La longitud del tramo es obligatoria")
     @Positive(message = "La longitud del tramo debe ser mayor a 0")
-    private Double longitudTramoM;
+    private Double longitudTramoCm;
 
     @NotNull(message = "La fecha y hora son obligatorias")
     private LocalDateTime fechaHora;
@@ -49,10 +51,17 @@ public class MuestraRequest {
     @Size(max = 500, message = "Las observaciones no pueden superar 500 caracteres")
     private String observaciones;
 
+    @Size(max = 500, message = "El comentario de revisión no puede superar 500 caracteres")
+    private String comentarioRevision;
+
     /** Opcional: si no viene, la muestra queda PENDIENTE. */
     private EstadoRevision estado;
 
     private String fotoNombre;
+
+    @Min(value = 0, message = "La cantidad debe estar entre 0 y 9999")
+    @Max(value = 9999, message = "La cantidad debe estar entre 0 y 9999")
+    private Integer cantidadManual;
 
     @Valid
     private List<ChoritoRequest> choritos = new ArrayList<>();

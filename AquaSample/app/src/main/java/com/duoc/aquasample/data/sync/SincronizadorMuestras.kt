@@ -56,6 +56,9 @@ class SincronizadorMuestras(
                     repository.marcarSincronizada(id = muestra.id, remoteId = cuerpo.id)
                     enviadas++
                 }
+                // Sin sesión válida (401) o sin permiso (403): el problema no es la muestra,
+                // se deja pendiente para cuando haya una sesión correcta.
+                respuesta.code() in CODIGOS_SESION -> return ResultadoSync.Reintentar(enviadas)
                 respuesta.code() in 400..499 -> {
                     repository.marcarErrorSync(muestra.id)
                     rechazadas++
@@ -115,6 +118,7 @@ class SincronizadorMuestras(
             }
             when {
                 respuesta.isSuccessful -> almacen.marcarSubida(muestra.uuid)
+                respuesta.code() in CODIGOS_SESION -> return false
                 // 4xx (no es imagen, supera 10 MB...): reintentar no lo arregla.
                 respuesta.code() in 400..499 -> almacen.marcarSubida(muestra.uuid)
                 else -> return false
@@ -156,3 +160,6 @@ internal fun parteFoto(archivo: File): MultipartBody.Part {
     val tipo = if (esPng) "image/png" else "image/jpeg"
     return MultipartBody.Part.createFormData("foto", archivo.name, archivo.asRequestBody(tipo.toMediaType()))
 }
+
+/** 401 y 403 hablan de la sesión, no de la muestra: no se marcan como rechazo definitivo. */
+private val CODIGOS_SESION = setOf(401, 403)

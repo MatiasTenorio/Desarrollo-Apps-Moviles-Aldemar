@@ -1,5 +1,14 @@
 package com.duoc.aquasample.ui.newSample
 
+import com.duoc.aquasample.data.model.CampoMuestra
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.imePadding
 import com.duoc.aquasample.ui.components.SuperficieClara
 import com.duoc.aquasample.ui.theme.AldemarTexto
@@ -136,12 +145,20 @@ fun NewSampleConteoScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Choritos marcados: ${uiState.cantidadChoritos}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
+                Text("Choritos marcados: ", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                // El número sube o baja con una animación corta: confirma cada toque sobre la foto.
+                AnimatedContent(
+                    targetState = uiState.marcas.size,
+                    transitionSpec = {
+                        val sube = targetState > initialState
+                        (slideInVertically { if (sube) it else -it } + fadeIn()) togetherWith
+                            (slideOutVertically { if (sube) -it else it } + fadeOut())
+                    },
+                    label = "conteo",
                     modifier = Modifier.weight(1f)
-                )
+                ) { cantidad ->
+                    Text("$cantidad", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.testTag("conteo_marcas"))
+                }
                 IconButton(onClick = viewModel::onDeshacerMarca, enabled = uiState.marcas.isNotEmpty()) {
                     Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Deshacer última marca")
                 }
@@ -154,7 +171,7 @@ fun NewSampleConteoScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 MedicionCard(
                     numero = uiState.numeroEnMedicion,
-                    total = uiState.cantidadChoritos,
+                    total = uiState.marcas.size,
                     medidos = uiState.choritosMedidos,
                     tamano = uiState.tamanoEnMedicion,
                     puedeRetroceder = uiState.puedeMedirAnterior,
@@ -164,6 +181,36 @@ fun NewSampleConteoScreen(
                     onSiguiente = viewModel::onMedirSiguiente
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            // Corrección manual del total (choritos tapados que no se pueden marcar en la foto).
+            OutlinedTextField(
+                value = uiState.totalManualTexto,
+                onValueChange = viewModel::onTotalManualChange,
+                label = { Text("Total corregido (opcional)") },
+                placeholder = { Text("${uiState.marcas.size}") },
+                singleLine = true,
+                isError = uiState.erroresCampo[CampoMuestra.CANTIDAD] != null,
+                supportingText = {
+                    Text(
+                        uiState.erroresCampo[CampoMuestra.CANTIDAD]
+                            ?: if (uiState.cantidadManual != null) "Total de la muestra: ${uiState.cantidadChoritos}"
+                            else "Vacío = se usan las ${uiState.marcas.size} marcas"
+                    )
+                },
+                trailingIcon = {
+                    if (uiState.totalManualTexto.isNotEmpty()) {
+                        IconButton(onClick = viewModel::onRestablecerTotal) {
+                            Icon(Icons.Filled.Close, contentDescription = "Usar las marcas como total")
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("campo_total_corregido")
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -177,8 +224,7 @@ fun NewSampleConteoScreen(
                     Text("Atrás")
                 }
                 Button(
-                    onClick = onSiguiente,
-                    enabled = uiState.puedeIrAGuardar,
+                    onClick = { if (viewModel.validarPaso2()) onSiguiente() },
                     colors = ButtonDefaults.buttonColors(containerColor = AldemarPrincipal),
                     modifier = Modifier
                         .weight(1f)

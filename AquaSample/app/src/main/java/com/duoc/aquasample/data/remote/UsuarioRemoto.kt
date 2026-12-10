@@ -21,7 +21,39 @@ data class AltaUsuarioRequest(
     val rol: String
 )
 
+data class LoginRequest(
+    val correo: String,
+    val contrasena: String
+)
+
+data class LoginResponse(
+    val token: String,
+    val correo: String,
+    val nombre: String,
+    val rol: String
+)
+
 data class ActualizarUsuarioRequest(
     val nombre: String,
     val rol: String
+)
+
+/** Crear cuenta desde la app (queda como Operador). */
+data class CrearCuentaRequest(
+    val nombre: String,
+    val correo: String,
+    val contrasena: String
+)
+
+data class CrearCuentaResponse(
+    val mensaje: String,
+    val verificarCorreo: Boolean
+)
+
+data class RecuperarRequest(val correo: String)
+
+data class RestablecerRequest(
+    val correo: String,
+    val codigo: String,
+    val contrasenaNueva: String
 )

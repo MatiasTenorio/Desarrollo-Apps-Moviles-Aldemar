@@ -29,7 +29,9 @@ fun <T> SelectorDesplegable(
     seleccionada: T?,
     onSeleccion: (T) -> Unit,
     modifier: Modifier = Modifier,
-    textoDe: (T) -> String = { it.toString() }
+    textoDe: (T) -> String = { it.toString() },
+    /** Mensaje de error bajo el campo (null = sin error). */
+    error: String? = null
 ) {
     var expandido by remember { mutableStateOf(false) }
 
@@ -47,6 +49,8 @@ fun <T> SelectorDesplegable(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido) },
             shape = RoundedCornerShape(12.dp),
             singleLine = true,
+            isError = error != null,
+            supportingText = error?.let { mensaje -> @Composable { Text(mensaje) } },
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor()

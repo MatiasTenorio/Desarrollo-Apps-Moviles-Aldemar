@@ -26,6 +26,9 @@ interface MuestraRepository {
 
     suspend fun cambiarEstado(id: Long, estado: EstadoRevision)
 
+    /** Revisión del Supervisor: nuevo estado y su comentario; queda pendiente de sincronizar. */
+    suspend fun revisar(id: Long, estado: EstadoRevision, comentario: String)
+
     suspend fun eliminar(id: Long)
 
     suspend fun obtenerPendientesDeSincronizar(): List<Muestra>

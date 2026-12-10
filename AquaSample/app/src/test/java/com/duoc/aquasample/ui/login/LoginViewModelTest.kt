@@ -61,7 +61,7 @@ class LoginViewModelTest {
     @Test
     fun `sin conexion muestra su propio mensaje`() {
         ingresar("otro@test.cl", "1234")
-        assertEquals("Sin conexión. Revisa tu internet e intenta de nuevo.", viewModel.uiState.value.error)
+        assertEquals(ErrorLogin.SinConexion().message, viewModel.uiState.value.error)
     }
 
     @Test

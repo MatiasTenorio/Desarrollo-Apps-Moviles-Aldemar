@@ -16,7 +16,7 @@ fun muestraDePrueba(
     centro = "Centro Bahía Norte",
     tren = "Tren 1",
     linea = linea,
-    longitudTramoM = 1.5,
+    longitudTramoCm = 1.5,
     fechaHora = fechaHora,
     operador = "operador1",
     observaciones = "Sin novedades",

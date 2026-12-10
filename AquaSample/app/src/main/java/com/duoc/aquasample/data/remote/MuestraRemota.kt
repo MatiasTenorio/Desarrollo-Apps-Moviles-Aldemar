@@ -25,12 +25,14 @@ data class MuestraRemotaRequest(
     val centro: String,
     val tren: String,
     val linea: Int,
-    val longitudTramoM: Double,
+    val longitudTramoCm: Double,
     /** ISO sin zona, p. ej. "2026-11-24T09:15:00" (LocalDateTime en el backend). */
     val fechaHora: String,
     val operador: String,
     val observaciones: String,
     val estado: String,
+    val comentarioRevision: String = "",
+    val cantidadManual: Int? = null,
     /** Solo el nombre del archivo: la foto en sí queda guardada en el teléfono. */
     val fotoNombre: String?,
     val choritos: List<ChoritoRemoto>
@@ -52,11 +54,13 @@ fun Muestra.aRemota(): MuestraRemotaRequest = MuestraRemotaRequest(
     centro = centro,
     tren = tren,
     linea = linea,
-    longitudTramoM = longitudTramoM,
+    longitudTramoCm = longitudTramoCm,
     fechaHora = fechaHora.withNano(0).format(FORMATO_FECHA_HORA),
     operador = operador,
     observaciones = observaciones,
     estado = estado.name,
+    comentarioRevision = comentarioRevision,
+    cantidadManual = cantidadManual,
     fotoNombre = fotoPath?.let { File(it).name },
     choritos = choritos.map {
         ChoritoRemoto(
@@ -75,12 +79,14 @@ data class MuestraServidor(
     val centro: String,
     val tren: String,
     val linea: Int,
-    val longitudTramoM: Double,
+    val longitudTramoCm: Double,
     /** ISO sin zona, p. ej. "2026-11-24T09:15:00". */
     val fechaHora: String,
     val operador: String,
     val observaciones: String?,
     val estado: String,
+    val comentarioRevision: String? = null,
+    val cantidadManual: Int? = null,
     val fotoNombre: String?,
     val choritos: List<ChoritoRemoto>?
 )
@@ -96,11 +102,13 @@ fun MuestraServidor.aMuestraLocal(local: Muestra?): Muestra = Muestra(
     centro = centro,
     tren = tren,
     linea = linea,
-    longitudTramoM = longitudTramoM,
+    longitudTramoCm = longitudTramoCm,
     fechaHora = LocalDateTime.parse(fechaHora),
     operador = operador,
     observaciones = observaciones.orEmpty(),
     estado = EstadoRevision.entries.firstOrNull { it.name == estado } ?: EstadoRevision.PENDIENTE,
+    comentarioRevision = comentarioRevision.orEmpty(),
+    cantidadManual = cantidadManual,
     fotoPath = local?.fotoPath,
     choritos = choritos.orEmpty().map {
         Chorito(numero = it.numero, posX = it.posX?.toFloat(), posY = it.posY?.toFloat(), tamanoCm = it.tamanoCm)

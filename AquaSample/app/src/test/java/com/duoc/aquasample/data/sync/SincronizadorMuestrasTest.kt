@@ -101,7 +101,7 @@ class SincronizadorMuestrasTest {
     // ---------- Descarga desde el backend ----------
 
     private fun remota(uuid: String, id: Long = 100) = MuestraServidor(
-        id = id, uuid = uuid, centro = "Centro A", tren = "Tren 1", linea = 1, longitudTramoM = 1.0,
+        id = id, uuid = uuid, centro = "Centro A", tren = "Tren 1", linea = 1, longitudTramoCm = 1.0,
         fechaHora = "2026-11-24T09:00:00", operador = "a@test.cl", observaciones = "editada en Swagger",
         estado = "VALIDADO", fotoNombre = null, choritos = emptyList()
     )
@@ -171,5 +171,16 @@ class SincronizadorMuestrasTest {
         coEvery { api.listarMuestras() } throws IOException("sin red")
 
         assertEquals(ResultadoSync.Reintentar(enviadas = 0), sincronizador.sincronizarTodo())
+    }
+
+    @Test
+    fun `sin sesion valida no marca las muestras como rechazadas`() = runTest {
+        coEvery { repository.obtenerPendientesDeSincronizar() } returns listOf(primera, segunda)
+        coEvery { api.guardarMuestra(any()) } returns error(401)
+
+        assertEquals(ResultadoSync.Reintentar(0), sincronizador.sincronizarPendientes())
+
+        coVerify(exactly = 0) { repository.marcarErrorSync(any()) }
+        coVerify(exactly = 1) { api.guardarMuestra(any()) }
     }
 }

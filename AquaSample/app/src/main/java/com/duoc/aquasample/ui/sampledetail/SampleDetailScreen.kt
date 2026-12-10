@@ -1,5 +1,14 @@
 package com.duoc.aquasample.ui.sampledetail
 
+import kotlinx.coroutines.delay
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
 import com.duoc.aquasample.ui.components.SuperficieOscura
@@ -206,6 +215,55 @@ fun SampleDetailScreen(
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
 
+            // Confirmación animada del cambio de estado: aparece y se va sola.
+            AnimatedVisibility(
+                visible = uiState.mensajeRevision != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .background(AldemarGuardado.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("aviso_revision"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = AldemarGuardado, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(uiState.mensajeRevision.orEmpty(), color = AldemarGuardado, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            LaunchedEffect(uiState.mensajeRevision) {
+                if (uiState.mensajeRevision != null) {
+                    delay(2500)
+                    viewModel.onMensajeRevisionVisto()
+                }
+            }
+
+            if (uiState.puedeCambiarEstado) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = uiState.comentarioBorrador,
+                    onValueChange = viewModel::onComentarioChange,
+                    label = { Text("Comentario para el operador") },
+                    supportingText = {
+                        Text("Obligatorio para Observado · ${uiState.comentarioBorrador.length}/$MAX_COMENTARIO")
+                    },
+                    minLines = 2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("campo_comentario_revision")
+                )
+            } else if (uiState.comentarioRevision.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                DetailCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Comentario del supervisor",
+                    value = uiState.comentarioRevision
+                )
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
 
             Text("Resumen de la línea", fontWeight = FontWeight.Bold)
@@ -216,7 +274,8 @@ fun SampleDetailScreen(
             ) {
                 StatCard(
                     modifier = Modifier.weight(1f),
-                    label = "Cantidad de choritos",
+                    label = if (uiState.cantidadChoritos != uiState.cantidadMarcas) "Total (corregido; ${uiState.cantidadMarcas} marcas)"
+                    else "Cantidad de choritos",
                     value = uiState.cantidadChoritos.toString()
                 )
                 StatCard(
@@ -247,6 +306,8 @@ fun SampleDetailScreen(
                 DetailCard(modifier = Modifier.weight(1f), label = "Centro", value = uiState.centro)
                 DetailCard(modifier = Modifier.weight(1f), label = "Tren", value = uiState.tren)
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            DetailCard(modifier = Modifier.fillMaxWidth(), label = "Concesión", value = uiState.concesion)
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -314,8 +375,8 @@ fun SampleDetailScreen(
                         Text(if (uiState.eliminando) "Eliminando..." else "Eliminar")
                     }
                 }
-                // Editar es tarea del Operador: Analista y Administrador no lo ven.
-                if (uiState.puedeCambiarEstado) {
+                // Editar: Operador y Supervisor (corrige). Analista y Administrador no lo ven.
+                if (uiState.mostrarEditar) {
                     Button(
                         onClick = onEditar,
                         enabled = uiState.puedeEditar,
@@ -332,10 +393,11 @@ fun SampleDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
-            if (!uiState.cargando && uiState.puedeCambiarEstado && !uiState.puedeEditar) {
+            if (!uiState.cargando && uiState.mostrarEditar && !uiState.puedeEditar) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Muestra validada: cámbiala a Observado para editarla.",
+                    if (uiState.puedeCambiarEstado) "Muestra validada: cámbiala a Observado para editarla."
+                    else "Muestra validada: el supervisor debe reabrirla para editarla.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -391,11 +453,14 @@ private fun EstadoSyncTexto(estadoSync: EstadoSync) {
 
 @Composable
 private fun EstadoChip(estado: EstadoRevision) {
-    val (fondo, texto) = when (estado) {
+    val (fondoDestino, textoDestino) = when (estado) {
         EstadoRevision.VALIDADO -> AldemarGuardado.copy(alpha = 0.15f) to AldemarGuardado
         EstadoRevision.OBSERVADO -> AldemarAdicional.copy(alpha = 0.15f) to AldemarAdicional
         EstadoRevision.PENDIENTE -> Color.LightGray.copy(alpha = 0.5f) to Color.DarkGray
     }
+    // El color pasa suave de un estado a otro: el cambio se nota sin distraer.
+    val fondo by animateColorAsState(fondoDestino, label = "fondoEstado")
+    val texto by animateColorAsState(textoDestino, label = "textoEstado")
     Box(
         modifier = Modifier
             .background(fondo, RoundedCornerShape(50))

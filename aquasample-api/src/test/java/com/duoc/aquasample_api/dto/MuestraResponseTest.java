@@ -33,4 +33,16 @@ class MuestraResponseTest {
         assertThat(respuesta.getCantidadChoritos()).isEqualTo(1);
         assertThat(respuesta.getTamanoPromedioCm()).isNull();
     }
+
+    @Test
+    void elTotalCorregidoReemplazaAlConteoDeMarcas() {
+        Muestra muestra = TestDatos.muestra(7L);
+        muestra.setCantidadManual(40);
+
+        MuestraResponse respuesta = MuestraResponse.desde(muestra);
+
+        assertThat(respuesta.getCantidadChoritos()).isEqualTo(40);
+        assertThat(respuesta.getCantidadManual()).isEqualTo(40);
+        assertThat(respuesta.getChoritos()).hasSize(2);
+    }
 }
