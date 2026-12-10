@@ -1,4 +1,4 @@
-# AquaSample - ALDEMAR SpA
+# AquaSample - ALDEMAR
 
 App Android para registrar, contar y revisar muestras de choritos en centros de cultivo. Funciona sin conexión y se sincroniza con un backend propio.
 
