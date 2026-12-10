@@ -9,7 +9,7 @@ Proyecto del ramo DSY1105 - Desarrollo de Aplicaciones Móviles (DuocUC), Equipo
 * Matias Tenorio Vivar
 * Gabriel Altamirano Ojeda
 
-Tablero de tareas (Trello):[Trello Aldemar](https://trello.com/invite/b/6b18a4d59ed46f19f5e513a5/ATTI91b0c1235f3c9f02efe43d5584bfce3b7BA6F214/aldemar)
+Tablero de tareas (Trello):[Trello Aldemar](https://trello.com/b/p5QjXj0w/aldemar)
 
 ## Estructura
 
@@ -21,12 +21,10 @@ docs/             Evidencias de clase y guía de defensa
 
 ## Roles
 
-| Rol | Rol en la aplicacion |
-|---|---|
-| Operador | Registra muestras (foto, conteo, observaciones) y las envía. Las corrige mientras no estén validadas. |
-| Supervisor | Revisa las muestras de todos los operadores: las observa con un comentario, las corrige y las valida. |
-| Analista | Consulta las muestras validadas de todos los operadores, las filtra por centro, tren, línea y operador, y exporta reportes PDF. No toma ni modifica muestras. |
-| Administrador | Da de alta usuarios (en Insforge y en el backend), les asigna nombre y rol, los da de baja y puede eliminar muestras. Consulta el historial completo y exporta reportes. |
+* **Operador**: Registra muestras (foto, conteo, observaciones) y las envía. Las corrige mientras no estén validadas. 
+* **Supervisor**: Revisa las muestras de todos los operadores: las observa con un comentario, las corrige y las valida.
+* **Analista**: Consulta las muestras validadas de todos los operadores, las filtra por centro, tren, línea y operador, y exporta reportes PDF. No toma ni modifica muestras.
+* **Administrador**: Da de alta usuarios (en Insforge y en el backend), les asigna nombre y rol, los da de baja y puede eliminar muestras. Consulta el historial completo y exporta reportes.
 
 El rol se guarda en MySQL. Una cuenta nueva (creada por la propia persona desde "Crear cuenta" o en su primer login) entra como Operador. El primer Administrador se define con `ADMIN_CORREO` en el `.env` del backend; los demás roles se asignan desde la pantalla Usuarios.
 
